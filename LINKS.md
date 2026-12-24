@@ -7,6 +7,7 @@ Each alias is an address: `karoza.me/gr` opens the destination in its row. Alias
 | https://www.goodreads.com/user/show/171907441 | goodreads, gr |
 | https://github.com/krz42 | github, gh |
 | https://www.linkedin.com/in/karoza/ | linkedin |
+| https://karoza.notion.site/Ale-Karoza-8d94d4dcd2984392b98f566c2892deb3 | cv |
 | https://t.me/s/karoza42 | telegram, tg |
 | https://www.last.fm/user/Karoza42 | lastfm |
 | https://www.imdb.com/user/p.7ahnw46eo5iwvyeplcd7jmjybq | imdb |
