@@ -1,9 +1,11 @@
 # karoza.me
 
-The page at [karoza.me](https://karoza.me): a name and links, in Belarusian or English by the browser's language.
+The page at [karoza.me](https://karoza.me): a name and links, in Belarusian or English by the browser's language. Other addresses, such as `karoza.me/gh`, redirect.
 
-- `index.html`: the page
-- `404.html`: sends every other address to the same path on `teletype.karoza.me`, where the blog lives
+- [`LINKS.md`](LINKS.md): every redirect, destination and aliases
+- `make-links.mjs`: makes a page for each alias in `LINKS.md`, in a folder with its name
+- `index.html`: the page; its own links are written there
+- `404.html`: sends any other address to the page
 - `CNAME`: the domain for GitHub Pages
 
-There is no build step: open `index.html` in a browser.
+To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or later) and commit everything. GitHub Pages serves the files as they are.
