@@ -4,7 +4,7 @@ The page at [karoza.me](https://karoza.me): a name and links, in Belarusian or E
 
 - [`LINKS.md`](LINKS.md): every redirect, destination and aliases
 - `make-links.mjs`: makes a page for each alias in `LINKS.md`, in a folder with its name
-- `index.html`: the page; its own links are written there
+- `index.html`: the page; `make-links.mjs` stops if it links to an address that `LINKS.md` does not have
 - `404.html`: sends any other address to the page
 - `CNAME`: the domain for GitHub Pages
 

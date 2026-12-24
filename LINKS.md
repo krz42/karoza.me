@@ -1,6 +1,6 @@
 # Links
 
-Each alias is an address: `karoza.me/gr` opens the destination in its row. Aliases are separated by commas. After a change run `node make-links.mjs` and commit the pages it makes.
+Each alias is an address: `karoza.me/gr` opens the destination in its row. Aliases are separated by commas. How to change it: [README](README.md).
 
 | Destination | Aliases |
 | --- | --- |

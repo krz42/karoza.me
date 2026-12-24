@@ -12,9 +12,11 @@ const fail = (message) => {
 
 const rows = readFileSync(join(root, 'LINKS.md'), 'utf8')
   .split(/\r?\n/)
-  .filter((line) => line.startsWith('|'))
+  .map((line) => line.trim())
+  .filter((line) => line.includes('|'))
   .slice(2) // the header and the line under it
-  .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  .map((line) => /^\|([^|]*)\|([^|]*)\|$/.exec(line)?.slice(1).map((cell) => cell.trim())
+    ?? fail(`"${line}" is not a row like "| destination | aliases |"`));
 if (!rows.length) fail('the table has no links');
 
 const made = (name) => {
@@ -23,7 +25,7 @@ const made = (name) => {
 };
 
 const links = new Map();
-for (const [destination, aliases = ''] of rows) {
+for (const [destination, aliases] of rows) {
   if (!/^https:\/\/[^\s"<>]+$/.test(destination)) fail(`"${destination}" is not an https address`);
   for (const alias of aliases.split(',').map((name) => name.trim())) {
     if (!/^[a-z0-9+-]+$/.test(alias)) fail(`"${alias}" (${destination}) is not an alias: use a-z, 0-9, + and -`);
@@ -31,6 +33,11 @@ for (const [destination, aliases = ''] of rows) {
     if (existsSync(join(root, alias)) && !made(alias)) fail(`"${alias}" is already a file or folder of the site`);
     links.set(alias, destination);
   }
+}
+
+const destinations = new Set(links.values());
+for (const [, address] of readFileSync(join(root, 'index.html'), 'utf8').matchAll(/<a href="([^"]+)"/g)) {
+  if (!destinations.has(address)) fail(`index.html links to ${address}, which is not a destination in the table`);
 }
 
 const page = (destination) => {
