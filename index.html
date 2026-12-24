@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aleś Karoza</title>
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Aleś Karoza">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://karoza.me/">
+<link rel="canonical" href="https://karoza.me/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>
+  // The first of the visitor's languages that the page has decides; English when none matches.
+  const match = (navigator.languages || [navigator.language])
+    .map((tag) => tag.toLowerCase().split('-')[0])
+    .find((lang) => lang === 'be' || lang === 'en');
+  if (match === 'be') {
+    document.documentElement.lang = 'be';
+    document.title = 'Алесь Кароза';
+  }
+</script>
+<style>
+  :root { --text: #1a1a1a; --line: #b5b5b5; --back: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --text: #ededed; --line: #666; --back: #141414; }
+  }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100svh; box-sizing: border-box; padding: 2rem;
+    display: grid; align-content: center; justify-content: center;
+    font: 1.25rem/1.4 system-ui, sans-serif; color: var(--text); background: var(--back);
+  }
+  h1 { margin: 0 0 1.5rem; font-size: clamp(2.25rem, 10vw, 4rem); line-height: 1.1; letter-spacing: -.02em; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  a {
+    display: inline-block; padding: .5rem 0; color: inherit;
+    text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .25em;
+  }
+  a:hover { text-decoration-color: currentColor; }
+  a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  html[lang="en"] main[lang="be"], html[lang="be"] main[lang="en"] { display: none; }
+</style>
+</head>
+<body>
+<main lang="en">
+  <h1>Aleś Karoza</h1>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/karoza/">LinkedIn</a></li>
+    <li><a href="https://github.com/krz42">GitHub</a></li>
+  </ul>
+</main>
+<main lang="be">
+  <h1>Алесь Кароза</h1>
+  <ul>
+    <li><a href="https://t.me/s/karoza42">Telegram</a></li>
+    <li><a href="https://www.last.fm/user/Karoza42">Last.fm</a></li>
+    <li><a href="https://www.imdb.com/user/p.7ahnw46eo5iwvyeplcd7jmjybq">IMDb</a></li>
+  </ul>
+</main>
+</body>
+</html>
