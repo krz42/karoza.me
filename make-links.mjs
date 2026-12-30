@@ -1,9 +1,17 @@
-// Makes <alias>/index.html for every alias in LINKS.md and removes the pages of aliases that are gone.
+// Makes the pages of every alias in LINKS.md and removes the pages of aliases that are gone.
+// Two equal pages per alias: GitHub Pages opens /gr from gr.html without a redirect, and /gr/ from gr/index.html.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = import.meta.dirname;
 const mark = '<!-- Made by make-links.mjs from LINKS.md. Do not edit. -->';
+
+// The background of each site, light and dark, so that the way there does not flash. Any other site: white.
+const backgrounds = {
+  'github.com': ['#fff', '#0d1117'],
+  't.me': ['#9bbd8d', '#000'],
+  'teletype.in': ['#fff', '#232323'],
+};
 
 const fail = (message) => {
   console.error(`LINKS.md: ${message}. Nothing was changed.`);
@@ -19,9 +27,9 @@ const rows = readFileSync(join(root, 'LINKS.md'), 'utf8')
     ?? fail(`"${line}" is not a row like "| destination | aliases |"`));
 if (!rows.length) fail('the table has no links');
 
-const made = (name) => {
-  const file = join(root, name, 'index.html');
-  return existsSync(file) && readFileSync(file, 'utf8').includes(mark);
+const made = (path) => {
+  const file = path.endsWith('.html') ? path : join(path, 'index.html');
+  return existsSync(join(root, file)) && readFileSync(join(root, file), 'utf8').includes(mark);
 };
 
 const links = new Map();
@@ -30,7 +38,9 @@ for (const [destination, aliases] of rows) {
   for (const alias of aliases.split(',').map((name) => name.trim())) {
     if (!/^[a-z0-9+-]+$/.test(alias)) fail(`"${alias}" (${destination}) is not an alias: use a-z, 0-9, + and -`);
     if (links.has(alias)) fail(`the alias "${alias}" is used twice`);
-    if (existsSync(join(root, alias)) && !made(alias)) fail(`"${alias}" is already a file or folder of the site`);
+    for (const path of [alias, `${alias}.html`]) {
+      if (existsSync(join(root, path)) && !made(path)) fail(`"${path}" is already a file or folder of the site`);
+    }
     links.set(alias, destination);
   }
 }
@@ -42,32 +52,37 @@ for (const [, address] of readFileSync(join(root, 'index.html'), 'utf8').matchAl
 
 const page = (destination) => {
   const url = destination.replaceAll('&', '&amp;');
+  const [light, dark] = backgrounds[new URL(destination).hostname] ?? ['#fff'];
+  const style = `html { background: ${light}; }`
+    + (dark ? ` @media (prefers-color-scheme: dark) { html { color-scheme: dark; background: ${dark}; } }` : '');
   return `<!DOCTYPE html>
 ${mark}
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
 <title>Karoza</title>
 <link rel="canonical" href="${url}">
-<meta http-equiv="refresh" content="0; url=${url}">
+<style>${style}</style>
+<script>location.replace(${JSON.stringify(destination)})</script>
+<noscript><meta http-equiv="refresh" content="0; url=${url}"></noscript>
 </head>
 <body>
-<p><a href="${url}">${url}</a></p>
+<noscript><p><a href="${url}">${url}</a></p></noscript>
 </body>
 </html>
 `;
 };
 
 for (const entry of readdirSync(root, { withFileTypes: true })) {
-  if (entry.isDirectory() && !links.has(entry.name) && made(entry.name)) {
+  if (!entry.isDirectory() && !entry.name.endsWith('.html')) continue;
+  if (!links.has(entry.name.replace(/\.html$/, '')) && made(entry.name)) {
     rmSync(join(root, entry.name), { recursive: true });
     console.log(`removed ${entry.name}`);
   }
 }
 for (const [alias, destination] of links) {
   mkdirSync(join(root, alias), { recursive: true });
-  writeFileSync(join(root, alias, 'index.html'), page(destination));
+  for (const file of [`${alias}.html`, join(alias, 'index.html')]) writeFileSync(join(root, file), page(destination));
 }
 console.log(`${links.size} addresses, ${rows.length} destinations`);
