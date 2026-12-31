@@ -24,8 +24,6 @@
 
 Каб стварыць такі прыгожы градыент, заходзім на [davidjohnstone.net/pages/lch-lab-colour-gradient-picker](http://davidjohnstone.net/pages/lch-lab-colour-gradient-picker) і выбіраем два колеры, паміж якімі трэба зрабіць пераход, і патрэбную колькасць прыступак, сямі звычайна хапае.
 
-> Сэрвіс перастаў працаваць, але даступны праз вэб-архіў [https://web.archive.org/web/20201112011026/http://davidjohnstone.net/pages/lch-lab-colour-gradient-picker#4ccea6,36729e/](https://web.archive.org/web/20201112011026/http://davidjohnstone.net/pages/lch-lab-colour-gradient-picker#4ccea6,36729e/) Таксама створаны аналаг [https://jsfiddle.net/vis4/fsvVM/](https://jsfiddle.net/vis4/fsvVM/)
-
 ![Сэрвіс для падбору градыентаў у Lab і Lch](5.webp)
 
 Далей капіюем колеры побач з калонкай Lab і пераносім у свой рэдактар, робячы лінейны градыент з выбранай колькасці крокаў. Атрымліваецца краса.
