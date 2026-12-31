@@ -7,9 +7,10 @@
     "generative-ringtone"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2021-12-14T01:17+01:00",
-      "cover": "cover.webp"
+      "cover": "cover.webp",
+      "translated": "ru"
     }
   }
 }

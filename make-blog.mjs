@@ -1,6 +1,6 @@
 // Makes the blog from posts/: pages in blog/, smaller pictures in img/, the feed and the sitemap.
 // posts/<address>/post.json holds dates, tags and covers, <language>.md the text; a first line "# …" is the title.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Marked } from 'marked';
 import sharp from 'sharp';
@@ -14,7 +14,7 @@ const fail = (message) => { console.error(`${message}. Nothing was changed.`); p
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const css = read('blog.css').replace(/\/\*.*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};,]) ?/g, '$1').trim();
 
-const LANGS = { be: 'Бел', en: 'Eng', pl: 'Pol', ru: 'Рус' };
+const LANGS = { be: 'Бел', en: 'Eng', pl: 'Pol' };
 const IN = { en: ['па-англійску', 'in English'], pl: ['па-польску', 'in Polish'], ru: ['па-руску', 'in Russian'], be: ['па-беларуску', 'in Belarusian'] };
 const MONTHS = {
   be: 'студзеня лютага сакавіка красавіка траўня чэрвеня ліпеня жніўня верасня кастрычніка лістапада снежня'.split(' '),
@@ -123,6 +123,8 @@ const nextTo = (post) => {
 // Pictures: a copy 800 wide for phones and a small one for the lists
 
 const made = new Set();
+/** A copy is made again when its picture has changed since. */
+const fresh = (copy, source) => existsSync(at(copy)) && statSync(at(copy)).mtimeMs >= statSync(at(source)).mtimeMs;
 const smaller = async (slug, name) => {
   const file = `posts/${slug}/${name}`;
   if (!existsSync(at(file))) fail(`${file} is missing`);
@@ -131,7 +133,7 @@ const smaller = async (slug, name) => {
   if (width > 1000) {
     const half = `${stem}-800.webp`;
     made.add(half);
-    if (!existsSync(at(half))) { mkdirSync(at('img', slug), { recursive: true }); await sharp(at(file)).resize(800).webp({ quality: 78 }).toFile(at(half)); }
+    if (!fresh(half, file)) { mkdirSync(at('img', slug), { recursive: true }); await sharp(at(file)).resize(800).webp({ quality: 78 }).toFile(at(half)); }
     return { file, half, width, height };
   }
   return { file, width, height };
@@ -142,7 +144,7 @@ const thumb = async (slug, name) => {
   // The whole picture 264 wide; a very tall or very flat one is cut.
   const { width, height } = await size(`posts/${slug}/${name}`);
   const tall = Math.round(Math.min(330, Math.max(130, (264 * height) / width)));
-  if (!existsSync(at(file))) {
+  if (!fresh(file, `posts/${slug}/${name}`)) {
     mkdirSync(at('img', slug), { recursive: true });
     await sharp(at('posts', slug, name)).flatten({ background: '#fff' }).resize(264, tall, { position: height > width ? 'top' : 'centre' }).webp({ quality: 76 }).toFile(at(file));
   }
@@ -153,7 +155,7 @@ const card = async (slug, name) => {
   const file = `img/${slug}/${name.replace(/\.webp$/, '')}-480.webp`;
   const tall = Math.round(Math.min(600, Math.max(240, (480 * height) / width)));
   made.add(file);
-  if (!existsSync(at(file))) {
+  if (!fresh(file, `posts/${slug}/${name}`)) {
     mkdirSync(at('img', slug), { recursive: true });
     await sharp(at('posts', slug, name)).flatten({ background: '#fff' }).resize(480, tall, { position: height > width ? 'top' : 'centre' }).webp({ quality: 74 }).toFile(at(file));
   }
@@ -246,6 +248,8 @@ ${body}
 `;
 
 const time = (iso, year) => `<time datetime="${iso}">${both(day(iso, 'be', year), day(iso, 'en', year))}</time>`;
+/** A translated text says so. */
+const translation = (from) => `<br>${both(`Напісана ${IN[from][0]}, пазней перакладзена на беларускую`, `Written ${IN[from][1]}, later translated into Belarusian`)}`;
 const when = ({ published, written }) => {
   const place = (w) => (w.place ? `, ${esc(w.place)}` : '');
   const sameDay = !written || (written.length === 1 && written[0].date === published.slice(0, 10));
@@ -263,7 +267,7 @@ const article = (post, text, i, alone) => {
   const title = text.title
     ? `<h1${text.title.length > 48 ? ' class="long"' : ''}>${nice(esc(text.title))}</h1>`
     : `<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">${esc(text.name)}</h1>`;
-  return `<article class="post in-${text.lang}${short ? ' short' : ''}"><p class="when">${when(text)}</p><div lang="${text.lang}">${title}
+  return `<article class="post in-${text.lang}${short ? ' short' : ''}"><p class="when">${when(text)}${text.translated ? translation(text.translated) : ''}</p><div lang="${text.lang}">${title}
 <div class="text">${top}${html(slug, text.body, alone || !i).trim()}</div></div></article>`;
 };
 

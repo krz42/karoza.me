@@ -3,8 +3,9 @@
     "articles"
   ],
   "languages": {
-    "ru": {
-      "published": "2022-04-08T13:58+02:00"
+    "be": {
+      "published": "2022-04-08T13:58+02:00",
+      "translated": "ru"
     }
   }
 }

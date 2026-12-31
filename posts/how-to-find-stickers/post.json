@@ -4,9 +4,10 @@
     "telegram"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2018-05-01T08:32+02:00",
-      "cover": "1.webp"
+      "cover": "1.webp",
+      "translated": "ru"
     }
   }
 }

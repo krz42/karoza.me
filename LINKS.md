@@ -12,8 +12,7 @@ Each alias is an address: `karoza.me/gr` opens the destination in its row. Alias
 | https://www.last.fm/user/Karoza42 | lastfm |
 | https://www.imdb.com/user/p.7ahnw46eo5iwvyeplcd7jmjybq | imdb |
 | https://karoza.me/blog/28-things/en | 28-in-28 |
-| https://karoza.me/blog/28-things/be | 28-u-28 |
-| https://karoza.me/blog/28-things/ru | 28-v-28 |
+| https://karoza.me/blog/28-things/be | 28-u-28, 28-v-28 |
 | https://karoza.me/blog/29-things/en | 29ov29 |
 | https://karoza.me/blog/29-things/pl | 29przez29 |
 | https://karoza.me/blog/29-things/be | 29u29 |

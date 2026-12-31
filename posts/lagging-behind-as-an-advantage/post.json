@@ -6,9 +6,10 @@
     "local-solution"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2021-11-14T02:29+01:00",
-      "cover": "1.webp"
+      "cover": "1.webp",
+      "translated": "ru"
     }
   }
 }

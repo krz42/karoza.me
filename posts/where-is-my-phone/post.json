@@ -3,9 +3,10 @@
     "articles"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2021-01-27T21:03+01:00",
-      "cover": "1.webp"
+      "cover": "1.webp",
+      "translated": "ru"
     }
   }
 }

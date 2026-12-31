@@ -3,13 +3,14 @@
     "articles"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2021-07-03T11:00+02:00",
       "written": [
         {
           "date": "2021-07-01"
         }
-      ]
+      ],
+      "translated": "ru"
     }
   }
 }

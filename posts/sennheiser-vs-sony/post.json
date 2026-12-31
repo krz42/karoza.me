@@ -7,9 +7,10 @@
     "popsocket"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2019-03-14T17:31+01:00",
-      "cover": "1.webp"
+      "cover": "1.webp",
+      "translated": "ru"
     }
   }
 }

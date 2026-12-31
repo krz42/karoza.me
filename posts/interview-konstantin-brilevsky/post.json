@@ -5,9 +5,10 @@
   ],
   "continues": "how-to-find-stickers",
   "languages": {
-    "ru": {
+    "be": {
       "published": "2019-06-02T07:55+02:00",
-      "cover": "1.webp"
+      "cover": "1.webp",
+      "translated": "ru"
     }
   }
 }

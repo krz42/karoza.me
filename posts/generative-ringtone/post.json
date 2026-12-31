@@ -4,8 +4,9 @@
     "design"
   ],
   "languages": {
-    "ru": {
-      "published": "2021-07-15T13:44+02:00"
+    "be": {
+      "published": "2021-07-15T13:44+02:00",
+      "translated": "ru"
     }
   }
 }

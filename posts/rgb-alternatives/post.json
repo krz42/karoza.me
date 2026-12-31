@@ -4,9 +4,10 @@
     "design"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2020-09-24T09:07+02:00",
-      "cover": "1.webp"
+      "cover": "1.webp",
+      "translated": "ru"
     }
   }
 }

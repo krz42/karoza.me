@@ -4,9 +4,10 @@
     "ux"
   ],
   "languages": {
-    "ru": {
+    "be": {
       "published": "2018-08-30T18:04+02:00",
-      "cover": "1.webp"
+      "cover": "1.webp",
+      "translated": "ru"
     }
   }
 }
