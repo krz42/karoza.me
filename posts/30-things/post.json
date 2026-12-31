@@ -1,0 +1,19 @@
+{
+  "tags": [
+    "articles"
+  ],
+  "languages": {
+    "be": {
+      "published": "2026-08-06T21:48+02:00",
+      "cover": "1.webp"
+    },
+    "en": {
+      "published": "2026-08-06T22:04+02:00",
+      "cover": "en-1.webp"
+    },
+    "pl": {
+      "published": "2026-08-06T22:20+02:00",
+      "cover": "pl-1.webp"
+    }
+  }
+}

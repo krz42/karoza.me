@@ -1,0 +1,18 @@
+{
+  "tags": [
+    "articles",
+    "flags",
+    "design"
+  ],
+  "languages": {
+    "be": {
+      "published": "2025-03-25T10:00+01:00",
+      "written": [
+        {
+          "date": "2025-03-24"
+        }
+      ],
+      "cover": "1.webp"
+    }
+  }
+}

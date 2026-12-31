@@ -10,7 +10,7 @@ const mark = '<!-- Made by make-links.mjs from LINKS.md. Do not edit. -->';
 const backgrounds = {
   'github.com': ['#fff', '#0d1117'],
   't.me': ['#9bbd8d', '#000'],
-  'teletype.in': ['#fff', '#232323'],
+  'karoza.me': ['#fff', '#141414'],
 };
 
 const fail = (message) => {
@@ -47,7 +47,7 @@ for (const [destination, aliases] of rows) {
 
 const destinations = new Set(links.values());
 for (const [, address] of readFileSync(join(root, 'index.html'), 'utf8').matchAll(/<a href="([^"]+)"/g)) {
-  if (!destinations.has(address)) fail(`index.html links to ${address}, which is not a destination in the table`);
+  if (address.startsWith('https:') && !destinations.has(address)) fail(`index.html links to ${address}, which is not a destination in the table`);
 }
 
 const page = (destination) => {

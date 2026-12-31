@@ -1,0 +1,15 @@
+{
+  "tags": [
+    "articles"
+  ],
+  "languages": {
+    "ru": {
+      "published": "2021-11-22T12:00+01:00",
+      "written": [
+        {
+          "date": "2021-11-14"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,307 @@
+// Makes the blog from posts/: pages in blog/, smaller pictures in img/, the feed and the sitemap.
+// posts/<address>/post.json holds dates, tags and covers, <language>.md the text; a first line "# …" is the title.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { Marked } from 'marked';
+import sharp from 'sharp';
+
+const root = import.meta.dirname;
+const site = 'https://karoza.me';
+const at = (...path) => join(root, ...path);
+const read = (...path) => readFileSync(at(...path), 'utf8');
+const write = (path, text) => { mkdirSync(dirname(at(path)), { recursive: true }); writeFileSync(at(path), text); };
+const fail = (message) => { console.error(`${message}. Nothing was changed.`); process.exit(1); };
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const css = read('blog.css').replace(/\/\*.*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};,]) ?/g, '$1').trim();
+
+const LANGS = { be: 'Бел', en: 'Eng', pl: 'Pol', ru: 'Рус' };
+const IN = { en: ['па-англійску', 'in English'], pl: ['па-польску', 'in Polish'], ru: ['па-руску', 'in Russian'], be: ['па-беларуску', 'in Belarusian'] };
+const MONTHS = {
+  be: 'студзеня лютага сакавіка красавіка траўня чэрвеня ліпеня жніўня верасня кастрычніка лістапада снежня'.split(' '),
+  en: 'January February March April May June July August September October November December'.split(' '),
+};
+const MAIN_TAGS = ['articles', 'thoughts', 'observations', 'tips', 'design'];
+
+/** The same words in both languages of the interface; the page shows one of them. */
+const both = (be, en) => (be === en ? be : `<span class="be">${be}</span><span class="en" lang="en">${en}</span>`);
+const day = (iso, lang, year = true) => `${+iso.slice(8, 10)} ${MONTHS[lang][iso.slice(5, 7) - 1]}${year ? ` ${iso.slice(0, 4)}` : ''}`;
+/** Short words and dashes do not hang at the end or the start of a line. */
+const nice = (text) => text.replace(/ —/g, '\u00a0—').replace(/(^|[\s(«„“])([\p{L}]{1,2}) (?=\S)/gu, '$1$2\u00a0');
+
+// Posts
+
+const sizes = new Map();
+const size = async (file) => {
+  if (!sizes.has(file)) {
+    const { width, height } = await sharp(at(file)).metadata();
+    sizes.set(file, { width, height });
+  }
+  return sizes.get(file);
+};
+
+const tags = JSON.parse(read('posts/tags.json'));
+const posts = [];
+for (const { name: slug } of readdirSync(at('posts'), { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+  const post = { slug, ...JSON.parse(read('posts', slug, 'post.json')) };
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fail(`posts/${slug}: an address is made of a-z, 0-9 and hyphens`);
+  if (tags[slug] || LANGS[slug] || /^\d{4}$/.test(slug)) fail(`posts/${slug}: the address belongs to a tag, a language or a year`);
+  for (const tag of post.tags) if (!tags[tag]) fail(`posts/${slug}: the tag "${tag}" is not in posts/tags.json`);
+  post.texts = Object.entries(post.languages).map(([lang, about]) => {
+    const source = read('posts', slug, `${lang}.md`);
+    const [, title, body] = /^(?:# (.+)\n+)?([\s\S]*)$/.exec(source);
+    const plain = body
+      .replace(/<details>[\s\S]*?<\/details>/g, '').replace(/^#.*$/gm, '').replace(/^(---|<.*>)$/gm, '')
+      .replace(/\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?/g, '').replace(/\[((?:\\.|[^\]])*)\]\((?:<[^>]*>|[^)]*)\)/g, '$1')
+      .replace(/^> ?/gm, '').replace(/(?<!\\)(\*\*|\*|~~|`)/g, '').replace(/\\(.)/g, '$1').trim();
+    const paragraphs = plain.split(/\n{2,}/).map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    let lead = about.lead ?? paragraphs[0] ?? '';
+    for (let i = 1; !about.lead && lead.length < 90 && paragraphs[i] && !/^https?:\S+$/.test(paragraphs[i]); i++) lead += ` ${paragraphs[i]}`;
+    const limit = title ? 210 : 320;
+    if (lead.length > limit) lead = `${lead.slice(0, limit).replace(/\s+\S*$/, '').replace(/[\s.,:;—–-]+$/, '')}…`;
+    const words = lead.replace(/https?:\/\/\S+/g, '').trim();
+    const name = title ?? (words.length > 70 ? `${words.slice(0, 70).replace(/\s+\S*$/, '').replace(/[.,:;]$/, '')}…` : words.replace(/[.,:;]$/, ''));
+    return { lang, title, body, lead, name: name || slug, ...about };
+  });
+  post.first = post.texts[0];
+  post.published = post.first.published;
+  posts.push(post);
+}
+posts.sort((a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug));
+
+// Pictures: a copy 800 wide for phones and a small one for the lists
+
+const made = new Set();
+const smaller = async (slug, name) => {
+  const file = `posts/${slug}/${name}`;
+  if (!existsSync(at(file))) fail(`${file} is missing`);
+  const { width, height } = await size(file);
+  const stem = `img/${slug}/${name.replace(/\.webp$/, '')}`;
+  if (width > 1000) {
+    const half = `${stem}-800.webp`;
+    made.add(half);
+    if (!existsSync(at(half))) { mkdirSync(at('img', slug), { recursive: true }); await sharp(at(file)).resize(800).webp({ quality: 78 }).toFile(at(half)); }
+    return { file, half, width, height };
+  }
+  return { file, width, height };
+};
+const thumb = async (slug, name) => {
+  const file = `img/${slug}/${name.replace(/\.webp$/, '')}-264.webp`;
+  made.add(file);
+  // The whole picture 264 wide; a very tall or very flat one is cut.
+  const { width, height } = await size(`posts/${slug}/${name}`);
+  const tall = Math.round(Math.min(330, Math.max(130, (264 * height) / width)));
+  if (!existsSync(at(file))) {
+    mkdirSync(at('img', slug), { recursive: true });
+    await sharp(at('posts', slug, name)).flatten({ background: '#fff' }).resize(264, tall, { position: height > width ? 'top' : 'centre' }).webp({ quality: 76 }).toFile(at(file));
+  }
+  return { file, tall };
+};
+const img = (p, { alt = '', sizes: s = '(max-width: 720px) calc(100vw - 40px), 680px', eager = false, style = '' } = {}) =>
+  `<img src="/${p.file}"${p.half ? ` srcset="/${p.half} 800w, /${p.file} ${p.width}w" sizes="${s}"` : ''} width="${p.width}" height="${p.height}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}${style ? ` style="${style}"` : ''}>`;
+
+// Text
+
+const pictures = new Map();
+const wide = ({ width, height }) => width >= 1000 && width / height > 1.25;
+const figure = (slug, { href, text, title }, url, eager) => {
+  const caption = title ? `<figcaption>${inline.parseInline(title.replaceAll('&quot;', '"'))}</figcaption>` : '';
+  if (href.endsWith('.mp4')) {
+    const poster = pictures.get(`${slug}/video.webp`);
+    return `<figure${wide(poster) ? ' class="wide"' : ''}><video controls playsinline preload="none" poster="/${poster.file}" width="${poster.width}" height="${poster.height}" src="/posts/${slug}/${href}"></video>${caption}</figure>`;
+  }
+  const p = pictures.get(`${slug}/${href}`);
+  const big = wide(p);
+  const picture = img(p, { alt: text, eager, sizes: big ? '(max-width: 1040px) calc(100vw - 40px), 1000px' : undefined });
+  return `<figure${big ? ' class="wide"' : ''}>${url ? `<a class="play" href="${esc(url)}">${picture}</a>` : picture}${caption}</figure>`;
+};
+const inline = new Marked();
+inline.use({ renderer: { text(token) { return token.tokens ? this.parser.parseInline(token.tokens) : nice(esc(token.text).replace(/&amp;(#?\w+;)/g, '&$1')); } } });
+const html = (slug, body, eager) => {
+  const marked = new Marked({ gfm: true, breaks: true });
+  let first = eager;
+  marked.use({
+    renderer: {
+      text(token) { return token.tokens ? this.parser.parseInline(token.tokens) : nice(token.escaped ? token.text : esc(token.text)); },
+      paragraph({ tokens }) {
+        const parts = tokens.filter((t) => t.type !== 'br' && !(t.type === 'text' && !t.text.trim()));
+        const linked = (t) => (t.type === 'link' && t.tokens.length === 1 && t.tokens[0].type === 'image' ? t.tokens[0] : null);
+        if (parts.length && parts.every((t) => t.type === 'image' || linked(t))) {
+          const isFirst = first; first = false;
+          if (parts.length === 1 || parts.some((t) => t.title || linked(t) || t.href.endsWith('.mp4'))) {
+            return parts.map((t, i) => figure(slug, linked(t) ?? t, linked(t) && t.href, isFirst && !i)).join('\n');
+          }
+          // Rows of up to three or four; in a row every picture has the same height.
+          const n = parts.length;
+          const rows = Math.max(1, Math.round(n / (n === 4 ? 2 : 3)));
+          let done = 0;
+          return `<div class="gallery">${Array.from({ length: rows }, (_, r) => {
+            const some = parts.slice(done, done += Math.round((n - done) / (rows - r)));
+            return `<div>${some.map((t) => {
+              const p = pictures.get(`${slug}/${t.href}`);
+              const eagerly = isFirst && t === parts[0];
+              return img(p, { alt: t.text, eager: eagerly, sizes: `(max-width: 640px) calc(100vw - 40px), ${Math.round(1000 / some.length)}px`, style: `flex:${(p.width / p.height).toFixed(3)} 1 0` });
+            }).join('')}</div>`;
+          }).join('')}</div>\n`;
+        }
+        first = false;
+        return `<p>${this.parser.parseInline(tokens)}</p>\n`;
+      },
+    },
+  });
+  return marked.parse(body);
+};
+
+// Pages
+
+const say = (langs) => `<script>{const h=document.documentElement,w=(navigator.languages||[navigator.language]).map(l=>l.toLowerCase().split('-')[0]);h.dataset.ui=h.lang=w.find(l=>l=='be'||l=='en')||'en';${langs.length > 1 ? `const l=w.find(l=>${JSON.stringify(langs)}.includes(l));if(l)h.dataset.text=l` : ''}}</script>`;
+const page = ({ path, title, about, image, langs = [], fixed, ui, head = '', switcher = '', body, type = 'website', canonical = path }) => `<!DOCTYPE html>
+<html lang="${ui ?? 'be'}" data-ui="${ui ?? 'be'}"${langs.length ? ` data-text="${fixed ?? langs[0]}"` : ''}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+${about ? `<meta name="description" content="${esc(about)}">\n` : ''}<link rel="canonical" href="${site}${canonical}">
+<meta property="og:title" content="${esc(title)}">
+${about ? `<meta property="og:description" content="${esc(about)}">\n` : ''}<meta property="og:type" content="${type}">
+<meta property="og:url" content="${site}${canonical}">
+${image ? `<meta property="og:image" content="${site}/${image}">\n<meta name="twitter:card" content="summary_large_image">\n` : ''}<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Алесь Кароза" href="/blog/feed.xml">
+<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+${head}${ui ? '' : say(fixed ? [] : langs)}
+<style>${css}${langs.length > 1 && !fixed ? langs.map((l) => `html:not([data-text=${l}]) .in-${l}{display:none}`).join('') : ''}</style>
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog*"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<header class="top"><nav><a href="/">${both('Алесь Кароза', 'Aleś Karoza')}</a><a href="/blog">${both('Блог', 'Blog')}</a></nav>${switcher}</header>
+${body}
+<footer class="foot"><a href="/blog">${both('Усе допісы', 'All posts')}</a><a href="/blog/feed.xml">RSS</a></footer>
+</body>
+</html>
+`;
+
+const time = (iso, year) => `<time datetime="${iso}">${both(day(iso, 'be', year), day(iso, 'en', year))}</time>`;
+const when = ({ published, written }) => {
+  const place = (w) => (w.place ? `, ${esc(w.place)}` : '');
+  const sameDay = !written || (written.length === 1 && written[0].date === published.slice(0, 10));
+  if (sameDay) return `<span>${time(published)}${written ? place(written[0]) : ''}</span>`;
+  return `<span>${both('Напісана', 'Written')} ${written.map((w) => time(w.date) + place(w)).join(` ${both('і', 'and')} `)}</span><br><span>${both('Апублікавана', 'Published')} ${time(published)}</span>`;
+};
+const tagLinks = (list) => list.map((tag) => `<li><a href="/blog/${tag}">${both(esc(tags[tag].be), esc(tags[tag].en))}</a></li>`).join('');
+
+const pages = new Map();
+const article = (post, text, i, alone) => {
+  const { slug } = post;
+  const inText = /!\[/.test(text.body);
+  const top = text.cover && !inText ? figure(slug, { href: text.cover, text: '' }, null, alone || !i) : '';
+  const short = !text.title && text.body.replace(/!\[.*/g, '').length < 500;
+  const title = text.title
+    ? `<h1${text.title.length > 48 ? ' class="long"' : ''}>${nice(esc(text.title))}</h1>`
+    : `<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">${esc(text.name)}</h1>`;
+  return `<article class="post in-${text.lang}${short ? ' short' : ''}"><p class="when">${when(text)}</p><div lang="${text.lang}">${title}
+<div class="text">${top}${html(slug, text.body, alone || !i).trim()}</div></div></article>`;
+};
+
+for (const [n, post] of posts.entries()) {
+  const { slug, texts } = post;
+  for (const text of texts) {
+    const named = [...text.body.matchAll(/!\[(?:\\.|[^\]])*\]\(([^\s)]+)/g)].map((m) => m[1].replace('.mp4', '.webp'));
+    for (const name of [...named, ...(text.cover ? [text.cover] : [])]) pictures.set(`${slug}/${name}`, await smaller(slug, name));
+  }
+  const langs = texts.map((text) => text.lang);
+  const near = (other, be, en, side) => (other ? `<a class="${side}" href="/blog/${other.slug}"><small>${both(be, en)}</small><b lang="${other.first.lang}">${nice(esc(other.first.name))}</b></a>` : '');
+  const after = `<ul class="tags">${tagLinks(post.tags)}</ul>
+<nav class="near">${near(posts[n - 1], 'Навейшы', 'Newer', 'newer')}${near(posts[n + 1], 'Ранейшы', 'Older', 'older')}</nav>`;
+  const alternate = langs.length > 1 ? `${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}/blog/${slug}/${l}">`).join('\n')}\n<link rel="alternate" hreflang="x-default" href="${site}/blog/${slug}">\n` : '';
+  const make = (fixed) => {
+    const shown = fixed ? texts.filter((text) => text.lang === fixed) : texts;
+    const main = shown[0];
+    const path = `/blog/${slug}${fixed ? `/${fixed}` : ''}`;
+    const switcher = langs.length > 1 ? `<div class="langs">${langs.map((l) => (fixed
+      ? (l === fixed ? `<span lang="${l}">${LANGS[l]}</span>` : `<a href="/blog/${slug}/${l}" lang="${l}" hreflang="${l}">${LANGS[l]}</a>`)
+      : `<span class="in-${l}" lang="${l}">${LANGS[l]}</span>${langs.filter((x) => x !== l).length ? `<a class="not-${l}" href="/blog/${slug}/${l}" lang="${l}" hreflang="${l}">${LANGS[l]}</a>` : ''}`)).join('')}</div>` : '';
+    const data = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: main.name, inLanguage: main.lang, datePublished: main.published, ...(main.written && { dateCreated: main.written.at(-1).date }), author: { '@type': 'Person', name: 'Aleś Karoza', url: `${site}/` }, ...(main.cover && { image: `${site}/posts/${slug}/${main.cover}` }) };
+    const hide = langs.length > 1 && !fixed ? `<style>${langs.map((l) => `[data-text=${l}] .not-${l}{display:none!important}`).join('')}</style>\n` : '';
+    pages.set(path, page({
+      path, langs, fixed, type: 'article', title: main.name, about: main.lead, image: main.cover && `posts/${slug}/${main.cover}`,
+      head: `${alternate}<meta property="article:published_time" content="${main.published}">\n${hide}<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n`,
+      switcher, body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${after}</main>`,
+    }));
+  };
+  make();
+  if (langs.length > 1) langs.forEach(make);
+}
+
+const count = (tag) => posts.filter((post) => post.tags.includes(tag)).length;
+const years = [...new Set(posts.map((post) => post.published.slice(0, 4)))];
+const row = async (post, i) => {
+  const { slug, first } = post;
+  const big = post.tags.includes('articles') && first.cover;
+  const small = first.cover && !big && await thumb(slug, first.cover);
+  const cover = first.cover ? (big ? img(pictures.get(`${slug}/${first.cover}`), { eager: i === 0 }) : small && `<img src="/${small.file}" width="264" height="${small.tall}" alt=""${i < 3 ? '' : ' loading="lazy" decoding="async"'}>`) : '';
+  const link = (text) => `<a href="/blog/${slug}">${nice(esc(text))}</a>`;
+  // A post in several languages shows its opening in Belarusian or English, as the interface does.
+  const english = post.texts.length > 1 && post.texts.find((text) => text.lang === 'en');
+  const words = (text) => (text.title ? `<h3>${link(text.title)}</h3><p>${nice(esc(text.lead))}</p>` : `<p class="say">${link(text.lead || text.name)}</p>`);
+  const text = english ? `<div class="be" lang="${first.lang}">${words(first)}</div><div class="en" lang="en">${words(english)}</div>` : `<div lang="${first.lang}">${words(first)}</div>`;
+  const other = !english && first.lang !== 'be' ? ` <span class="in">· ${both(...IN[first.lang])}</span>` : '';
+  return `<article class="item${cover ? (big ? ' big' : ' thumb') : ''}">${big ? cover : ''}<div>${text}<footer>${time(first.published, false)}${other}</footer></div>${big ? '' : cover}</article>`;
+};
+const list = async (path, be, en, shown, current) => {
+  const link = (address, label) => `<li><a href="/blog${address}"${address === current ? ' aria-current="page"' : ''}>${label}</a></li>`;
+  const rest = Object.keys(tags).filter((tag) => !MAIN_TAGS.includes(tag) && count(tag)).sort((a, b) => count(b) - count(a) || a.localeCompare(b));
+  const nav = `<ul class="tags">${link('', both('Усё', 'All'))}${MAIN_TAGS.map((tag) => link(`/${tag}`, both(tags[tag].be, tags[tag].en))).join('')}</ul>
+<details><summary>${both('Іншыя тэмы і гады', 'More topics and years')}</summary><ul class="tags">${rest.map((tag) => link(`/${tag}`, both(esc(tags[tag].be), esc(tags[tag].en)))).join('')}</ul><ul class="tags">${years.map((year) => link(`/${year}`, year)).join('')}</ul></details>`;
+  let year = '';
+  const rows = [];
+  for (const [i, post] of shown.entries()) {
+    const y = post.published.slice(0, 4);
+    if (y !== year) { year = y; if (current !== `/${y}`) rows.push(`<h2 class="year">${y}</h2>`); }
+    rows.push(await row(post, i));
+  }
+  const cover = shown.find((post) => post.first.cover);
+  for (const ui of path === '/blog' ? [undefined, 'be', 'en'] : [undefined]) {
+    pages.set(path + (ui ? `/${ui}` : ''), page({
+      path: path + (ui ? `/${ui}` : ''), ui, canonical: path, title: path === '/blog' ? (ui === 'en' ? 'Aleś Karoza’s blog' : 'Блог Алеся Карозы') : `${be} · Алесь Кароза`,
+      image: cover && `posts/${cover.slug}/${cover.first.cover}`,
+      body: `<main class="list"><h1>${both(esc(be), esc(en))}</h1>${nav}\n${rows.join('\n')}</main>`,
+    }));
+  }
+};
+await list('/blog', 'Блог', 'Blog', posts, '');
+for (const [tag, { be, en }] of Object.entries(tags)) if (count(tag)) await list(`/blog/${tag}`, be, en, posts.filter((post) => post.tags.includes(tag)), `/${tag}`);
+for (const year of years) await list(`/blog/${year}`, year, year, posts.filter((post) => post.published.startsWith(year)), `/${year}`);
+
+// Links from post to post have to lead somewhere
+
+for (const [path, text] of pages) {
+  for (const [, href] of text.matchAll(/href="(\/blog[^"#]*)"/g)) if (!pages.has(href) && href !== '/blog/feed.xml') fail(`${path} links to ${href}, which does not exist`);
+}
+
+// Writing
+
+const absolute = (text) => text.replace(/(src|href|poster)="\//g, `$1="${site}/`).replace(/ (srcset|sizes|style|loading|decoding|fetchpriority)="[^"]*"/g, '');
+const feed = posts.slice(0, 20).map((post) => {
+  const { first, slug } = post;
+  const top = first.cover && !/!\[/.test(first.body) ? figure(slug, { href: first.cover, text: '' }) : '';
+  return `<item><title>${esc(first.name)}</title><link>${site}/blog/${slug}</link><guid>${site}/blog/${slug}</guid><pubDate>${new Date(first.published).toUTCString()}</pubDate><description>${esc(absolute(top + html(slug, first.body)))}</description></item>`;
+});
+rmSync(at('blog'), { recursive: true, force: true });
+for (const [path, text] of pages) write(`${path.slice(1)}.html`, text);
+write('blog/feed.xml', `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Алесь Кароза</title><link>${site}/blog</link><description>Блог Алеся Карозы</description><language>be</language><atom:link href="${site}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+${feed.join('\n')}
+</channel></rss>
+`);
+write('sitemap.xml', `<?xml version="1.0" encoding="utf-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${['/', ...[...pages.keys()].filter((path) => !/^\/blog\/(be|en)$/.test(path))].map((path) => `<url><loc>${site}${path}</loc></url>`).join('\n')}
+</urlset>
+`);
+for (const slug of existsSync(at('img')) ? readdirSync(at('img')) : []) {
+  for (const name of readdirSync(at('img', slug))) if (!made.has(`img/${slug}/${name}`)) rmSync(at('img', slug, name));
+  if (!readdirSync(at('img', slug)).length) rmSync(at('img', slug), { recursive: true });
+}
+console.log(`${posts.length} posts, ${pages.size} pages, ${made.size} smaller pictures`);

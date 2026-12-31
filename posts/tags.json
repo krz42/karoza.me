@@ -1,0 +1,202 @@
+{
+  "ads": {
+    "be": "Рэклама",
+    "en": "Ads"
+  },
+  "anime": {
+    "be": "Анімэ",
+    "en": "Anime"
+  },
+  "apple": {
+    "be": "Apple",
+    "en": "Apple"
+  },
+  "art": {
+    "be": "Мастацтва",
+    "en": "Art"
+  },
+  "articles": {
+    "be": "Артыкулы",
+    "en": "Articles"
+  },
+  "associations": {
+    "be": "Асацыяцыі",
+    "en": "Associations"
+  },
+  "bins": {
+    "be": "Сметніцы",
+    "en": "Bins"
+  },
+  "birds": {
+    "be": "Птушкі",
+    "en": "Birds"
+  },
+  "books": {
+    "be": "Кнігі",
+    "en": "Books"
+  },
+  "cars": {
+    "be": "Аўто",
+    "en": "Cars"
+  },
+  "clocks": {
+    "be": "Гадзіннікі",
+    "en": "Clocks"
+  },
+  "clothes": {
+    "be": "Адзенне",
+    "en": "Clothes"
+  },
+  "communication": {
+    "be": "Камунікацыя",
+    "en": "Communication"
+  },
+  "curious": {
+    "be": "Цікава",
+    "en": "Curious"
+  },
+  "dashboards": {
+    "be": "Прыборныя панэлі",
+    "en": "Dashboards"
+  },
+  "design": {
+    "be": "Дызайн",
+    "en": "Design"
+  },
+  "details": {
+    "be": "Дэталі",
+    "en": "Details"
+  },
+  "e-ogonek": {
+    "be": "Ę",
+    "en": "Ę"
+  },
+  "films": {
+    "be": "Кіно",
+    "en": "Films"
+  },
+  "flags": {
+    "be": "Сцягі",
+    "en": "Flags"
+  },
+  "food": {
+    "be": "Ежа",
+    "en": "Food"
+  },
+  "gadgets": {
+    "be": "Прылады",
+    "en": "Gadgets"
+  },
+  "games": {
+    "be": "Гульні",
+    "en": "Games"
+  },
+  "graphics": {
+    "be": "Графіка",
+    "en": "Graphics"
+  },
+  "interfaces": {
+    "be": "Інтэрфейсы",
+    "en": "Interfaces"
+  },
+  "language": {
+    "be": "Мова",
+    "en": "Language"
+  },
+  "manholes": {
+    "be": "Люкі",
+    "en": "Manholes"
+  },
+  "memes": {
+    "be": "Мемы",
+    "en": "Memes"
+  },
+  "music": {
+    "be": "Музыка",
+    "en": "Music"
+  },
+  "navigation": {
+    "be": "Навігацыя",
+    "en": "Navigation"
+  },
+  "observations": {
+    "be": "Назіранні",
+    "en": "Observations"
+  },
+  "recursion": {
+    "be": "Рэкурсія",
+    "en": "Recursion"
+  },
+  "results": {
+    "be": "Вынікі",
+    "en": "Year in review"
+  },
+  "sculpture": {
+    "be": "Скульптура",
+    "en": "Sculpture"
+  },
+  "side-by-side": {
+    "be": "Суседства",
+    "en": "Side by side"
+  },
+  "signs": {
+    "be": "Шыльды",
+    "en": "Signs"
+  },
+  "size": {
+    "be": "Памер",
+    "en": "Size"
+  },
+  "telegram": {
+    "be": "Telegram",
+    "en": "Telegram"
+  },
+  "the-past": {
+    "be": "Раней",
+    "en": "The past"
+  },
+  "thoughts": {
+    "be": "Думкі",
+    "en": "Thoughts"
+  },
+  "tips": {
+    "be": "Парады",
+    "en": "Tips"
+  },
+  "tools": {
+    "be": "Інструменты",
+    "en": "Tools"
+  },
+  "traffic-lights": {
+    "be": "Святлафоры",
+    "en": "Traffic lights"
+  },
+  "transparency": {
+    "be": "Празрыстасць",
+    "en": "Transparency"
+  },
+  "typography": {
+    "be": "Тыпаграфіка",
+    "en": "Typography"
+  },
+  "ux": {
+    "be": "UX",
+    "en": "UX"
+  },
+  "v-for-u": {
+    "be": "V замест U",
+    "en": "V for U"
+  },
+  "wonder": {
+    "be": "Здзіўленне",
+    "en": "Wonder"
+  },
+  "wording": {
+    "be": "Тэкст",
+    "en": "Wording"
+  },
+  "worth-it": {
+    "be": "Годна",
+    "en": "Worth it"
+  }
+}

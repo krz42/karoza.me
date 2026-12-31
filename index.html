@@ -20,23 +20,27 @@
     document.title = 'Алесь Кароза';
   }
 </script>
+<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog*"},"eagerness":"moderate"}]}</script>
 <style>
-  :root { --text: #1a1a1a; --line: #b5b5b5; --back: #fff; }
+  @font-face { font-family: Inter; src: url(/fonts/inter.woff2) format("woff2"); font-weight: 500 800; font-display: optional; }
+  :root { --text: #1a1a1a; --line: #b5b5b5; --back: #fff; --accent: #c8102e; }
   @media (prefers-color-scheme: dark) {
-    :root { --text: #ededed; --line: #666; --back: #141414; }
+    :root { --text: #ededed; --line: #666; --back: #141414; --accent: #ff7a85; }
   }
   body {
     margin: 0; min-height: 100vh; min-height: 100svh; box-sizing: border-box; padding: 2rem;
     display: grid; align-content: center; justify-content: center;
-    font: 1.25rem/1.4 system-ui, sans-serif; color: var(--text); background: var(--back);
+    font: 500 1.25rem/1.4 Inter, system-ui, sans-serif; color: var(--text); background: var(--back);
   }
-  h1 { margin: 0 0 1.5rem; font-size: clamp(2.25rem, 10vw, 4rem); line-height: 1.1; letter-spacing: -.02em; }
+  h1 { margin: 0 0 1.5rem; font-size: clamp(2.75rem, 13vw, 6rem); font-weight: 800; line-height: .95; letter-spacing: -.045em; }
   ul { margin: 0; padding: 0; list-style: none; }
   a {
     display: inline-block; padding: .5rem 0; font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.2; color: inherit;
-    text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .25em;
+    letter-spacing: -.02em; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .25em;
   }
-  a:hover { text-decoration-color: currentColor; }
+  .blog { font-weight: 800; text-decoration-color: var(--accent); }
+  a:hover { color: var(--accent); text-decoration-color: currentColor; }
   a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
   html[lang="en"] main[lang="be"], html[lang="be"] main[lang="en"] { display: none; }
 </style>
@@ -45,6 +49,7 @@
 <main lang="en">
   <h1>Aleś Karoza</h1>
   <ul>
+    <li><a class="blog" href="/blog">Blog</a></li>
     <li><a href="https://www.linkedin.com/in/karoza/">LinkedIn</a></li>
     <li><a href="https://github.com/krz42">GitHub</a></li>
     <li><a href="https://karoza.notion.site/Ale-Karoza-8d94d4dcd2984392b98f566c2892deb3">CV</a></li>
@@ -53,6 +58,7 @@
 <main lang="be">
   <h1>Алесь Кароза</h1>
   <ul>
+    <li><a class="blog" href="/blog">Блог</a></li>
     <li><a href="https://t.me/s/karoza42">Telegram</a></li>
     <li><a href="https://www.last.fm/user/Karoza42">Last.fm</a></li>
     <li><a href="https://www.imdb.com/user/p.7ahnw46eo5iwvyeplcd7jmjybq">IMDb</a></li>

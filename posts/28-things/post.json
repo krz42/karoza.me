@@ -1,0 +1,19 @@
+{
+  "tags": [
+    "articles"
+  ],
+  "languages": {
+    "be": {
+      "published": "2024-11-02T17:18+01:00",
+      "cover": "cover.webp"
+    },
+    "en": {
+      "published": "2024-12-31T13:45+01:00",
+      "cover": "en-cover.webp"
+    },
+    "ru": {
+      "published": "2024-12-31T14:09+01:00",
+      "cover": "ru-cover.webp"
+    }
+  }
+}
