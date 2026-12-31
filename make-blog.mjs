@@ -113,8 +113,8 @@ const nextTo = (post) => {
   }
   const others = posts.filter((other) => other !== post && !story.some((one) => one.post === other))
     .map((other) => ({ post: other, score: closeness(post, other) })).sort((a, b) => b.score - a.score).slice(0, 5 - story.length);
-  // Five cards, or three when the rest would be there by chance.
-  if (others.at(-1).score < 0.06) others.length = Math.max(0, 3 - story.length);
+  // Five cards, or three when the rest would be there by chance; a story never takes all the places from similar posts.
+  if (others.at(-1).score < 0.06 && story.length < 3) others.length = 3 - story.length;
   // The first card is large: a story opens with its continuation, anything else with a picture if one of the nearest has it.
   if (!story.length) others.unshift(...others.splice(Math.max(0, others.slice(0, 3).findIndex((one) => one.post.first.cover && one.score > others[0].score / 2)), 1));
   return [...story, ...others];
