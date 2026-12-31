@@ -1,4 +1,4 @@
-# Вынікі года
+# Вынікі 2024
 
 Наглядзеўся на [My Year in Books](https://www.goodreads.com/user/year_in_books/2024/171907441), [Wrapped](https://newsroom.spotify.com/2024-wrapped/) і [Recap](https://blog.youtube/news-and-events/2024-music-recap-youtube/) ды вырашыў зрабіць сваё.
 
