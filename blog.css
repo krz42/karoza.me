@@ -4,20 +4,21 @@
 @font-face { font-family: Literata; src: url(/fonts/literata-italic.woff2) format("woff2"); font-style: italic; font-display: fallback; }
 :root {
   color-scheme: light dark;
-  --back: #fff; --text: #1a1a1a; --quiet: #666; --line: #dcdcdc; --soft: #f4f4f2; --accent: #c8102e;
+  --back: #fff; --text: #1a1a1a; --quiet: #666; --line: #dcdcdc; --soft: #f4f4f2; --link: #0b57d0;
   --sans: Inter, system-ui, sans-serif; --serif: Literata, Georgia, "Noto Serif", serif;
   --side: max(20px, calc((100vw - 680px) / 2));
 }
-@media (prefers-color-scheme: dark) { :root { --back: #141414; --text: #ededed; --quiet: #a3a3a3; --line: #383838; --soft: #202020; --accent: #ff7a85; } }
+@media (prefers-color-scheme: dark) { :root { --back: #141414; --text: #ededed; --quiet: #a3a3a3; --line: #383838; --soft: #202020; --link: #8ab4f8; } }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--back); color: var(--text); font: 19px/1.55 var(--serif); overflow-wrap: break-word; }
 [data-ui=be] .en, [data-ui=en] .be { display: none; }
-::selection { background: var(--accent); color: var(--back); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 2px; }
 img, video { display: block; max-width: 100%; height: auto; background: var(--soft); }
-a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .2em; }
-a:hover { color: var(--accent); }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { color: var(--link); text-decoration-color: currentColor; }
+.text a { color: var(--link); text-decoration-color: currentColor; }
+.text a:hover { text-decoration-thickness: 2px; }
 h1, h2, h3 { font-family: var(--sans); font-weight: 800; letter-spacing: -.025em; line-height: 1.12; text-wrap: balance; margin: 0; }
 
 .top, .tags, .langs, .when, .foot { font: 500 15px/1.4 var(--sans); }
@@ -28,7 +29,7 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 800; letter-spacing: -.025em
 .langs { display: flex; gap: 2px; margin-right: -10px; }
 .langs a, .langs span { min-width: 44px; padding: 0 8px; justify-content: center; }
 .langs a { color: var(--quiet); }
-.langs a:hover { color: var(--accent); }
+.langs a:hover { color: var(--link); }
 .langs span { font-weight: 700; }
 main { padding: 40px var(--side) 0; }
 
@@ -47,7 +48,7 @@ main { padding: 40px var(--side) 0; }
 .short .text { font-size: 22px; line-height: 1.5; }
 .text li { margin-bottom: 8px; }
 .text ul, .text ol { padding-left: 1.4em; }
-.text blockquote { padding-left: 20px; border-left: 3px solid var(--accent); }
+.text blockquote { padding-left: 20px; border-left: 3px solid var(--line); }
 .text blockquote p:last-child, .text aside p:last-child, .text details p:last-child { margin-bottom: 0; }
 .text aside { margin: 32px 0; padding: 24px; background: var(--soft); border-radius: 8px; }
 .text details { margin: 0 0 18px; padding: 0 20px; background: var(--soft); border-radius: 8px; }
@@ -63,7 +64,7 @@ figure.wide > img, figure.wide > video, figure.wide > a img { width: 100%; max-h
 figcaption { margin-top: 10px; color: var(--quiet); font: 500 15px/1.45 var(--sans); }
 figure.wide figcaption { max-width: 680px; margin-inline: auto; }
 figure a.play { display: block; position: relative; width: fit-content; }
-a.play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 76px; height: 54px; border-radius: 14px; background: #c8102e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 54'%3E%3Cpath d='M31 16v22l19-11z' fill='%23fff'/%3E%3C/svg%3E"); }
+a.play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 76px; height: 54px; border-radius: 14px; background: #1a1a1ad9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 54'%3E%3Cpath d='M31 16v22l19-11z' fill='%23fff'/%3E%3C/svg%3E"); }
 .gallery { display: grid; gap: 8px; width: min(100vw - 40px, 1000px); margin: 32px 0 32px 50%; transform: translateX(-50%); }
 .gallery div { display: flex; gap: 8px; justify-content: center; }
 .gallery img { min-width: 0; width: 0; }
@@ -78,11 +79,11 @@ a.play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 
 .card h3 { font-size: 17px; line-height: 1.25; letter-spacing: -.015em; font-weight: 700; text-wrap: wrap; }
 .card h3 a { text-decoration-color: var(--line); }
 .card a::before { content: ""; position: absolute; inset: 0; }
-.card:hover h3 a { color: var(--accent); text-decoration-color: currentColor; }
+.card:hover h3 a { color: var(--link); text-decoration-color: currentColor; }
 .card:first-child h3 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; line-height: 1.1; letter-spacing: -.025em; }
 .card p { margin: 10px 0 0; font-size: 17px; line-height: 1.5; }
 .card footer { margin-top: 8px; color: var(--quiet); font: 500 14px/1.4 var(--sans); }
-.card footer b { color: var(--accent); font-weight: 700; margin-right: 6px; }
+.card footer b { color: var(--text); font-weight: 700; margin-right: 6px; }
 .foot { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 64px; padding: 12px var(--side) 40px; color: var(--quiet); }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; text-decoration-color: var(--line); }
 
@@ -101,7 +102,7 @@ a.play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 
 .item h3 { font-size: 24px; }
 .item h3 a { text-decoration-color: var(--line); text-underline-offset: .16em; }
 .item a::before { content: ""; position: absolute; inset: 0; }
-.item:hover h3 a, .item:hover .say a { color: var(--accent); text-decoration-color: currentColor; }
+.item:hover h3 a, .item:hover .say a { color: var(--link); text-decoration-color: currentColor; }
 .item p { margin: 8px 0 0; font-size: 17px; line-height: 1.5; }
 .item .say { margin-top: 0; font-size: 19px; }
 .item .say a { text-decoration: none; }

@@ -24,9 +24,9 @@
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog*"},"eagerness":"moderate"}]}</script>
 <style>
   @font-face { font-family: Inter; src: url(/fonts/inter.woff2) format("woff2"); font-weight: 500 800; font-display: fallback; }
-  :root { --text: #1a1a1a; --line: #b5b5b5; --back: #fff; --accent: #c8102e; }
+  :root { --text: #1a1a1a; --line: #b5b5b5; --back: #fff; --link: #0b57d0; }
   @media (prefers-color-scheme: dark) {
-    :root { --text: #ededed; --line: #666; --back: #141414; --accent: #ff7a85; }
+    :root { --text: #ededed; --line: #666; --back: #141414; --link: #8ab4f8; }
   }
   body {
     margin: 0; min-height: 100vh; min-height: 100svh; box-sizing: border-box; padding: 2rem;
@@ -39,8 +39,8 @@
     display: inline-block; padding: .5rem 0; font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.2; color: inherit;
     letter-spacing: -.02em; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .25em;
   }
-  .blog { font-weight: 800; text-decoration-color: var(--accent); }
-  a:hover { color: var(--accent); text-decoration-color: currentColor; }
+  .blog { font-weight: 800; }
+  a:hover { color: var(--link); text-decoration-color: currentColor; }
   a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
   html[lang="en"] main[lang="be"], html[lang="be"] main[lang="en"] { display: none; }
 </style>

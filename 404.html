@@ -20,12 +20,12 @@
 </script>
 <style>
   @font-face { font-family: Inter; src: url(/fonts/inter.woff2) format("woff2"); font-weight: 500 800; font-display: fallback; }
-  :root { --text: #1a1a1a; --back: #fff; --accent: #c8102e; }
-  @media (prefers-color-scheme: dark) { :root { --text: #ededed; --back: #141414; --accent: #ff7a85; } }
+  :root { --text: #1a1a1a; --back: #fff; --link: #0b57d0; }
+  @media (prefers-color-scheme: dark) { :root { --text: #ededed; --back: #141414; --link: #8ab4f8; } }
   body { margin: 0; min-height: 100vh; min-height: 100svh; box-sizing: border-box; padding: 2rem; display: grid; place-content: center; font: 500 1.25rem/1.4 Inter, system-ui, sans-serif; color: var(--text); background: var(--back); }
   h1 { margin: 0 0 1.5rem; font-size: clamp(2.25rem, 9vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.04em; }
-  a { display: inline-block; padding: .5rem 0; margin-right: 1.5rem; color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .25em; }
-  a:hover { color: var(--accent); }
+  a { display: inline-block; padding: .5rem 0; margin-right: 1.5rem; color: var(--link); text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  a:hover { text-decoration-thickness: 2px; }
   html[lang="en"] main[lang="be"], html[lang="be"] main[lang="en"] { display: none; }
 </style>
 </head>
