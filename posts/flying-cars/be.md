@@ -1,3 +1,3 @@
 Хаця я і не люблю Тэслу і Ілана Маска, але лятаючыя машыны гэта проста ваў, дзіцячае захапленне. Інжынеры паказалі моц.
 
-[youtu.be/TWHXrLzUKJc](https://youtu.be/TWHXrLzUKJc)
+[![Відэа з прэзентацыі машыны, якая лятае](video-twhxrlzukjc.webp)](https://youtu.be/TWHXrLzUKJc)
