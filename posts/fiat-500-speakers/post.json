@@ -5,6 +5,9 @@
     "associations",
     "cars"
   ],
+  "related": [
+    "poolside-fm"
+  ],
   "languages": {
     "be": {
       "published": "2025-03-23T13:17+01:00",

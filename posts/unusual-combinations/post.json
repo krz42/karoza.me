@@ -3,6 +3,9 @@
     "articles",
     "design"
   ],
+  "related": [
+    "generative-ringtone"
+  ],
   "languages": {
     "ru": {
       "published": "2021-12-14T01:17+01:00",

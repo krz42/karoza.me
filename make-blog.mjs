@@ -58,8 +58,8 @@ for (const { name: slug } of readdirSync(at('posts'), { withFileTypes: true }).f
     for (let i = 1; !about.lead && lead.length < 90 && paragraphs[i] && !/^https?:\S+$/.test(paragraphs[i]); i++) lead += ` ${paragraphs[i]}`;
     const limit = title ? 210 : 320;
     if (lead.length > limit) lead = `${lead.slice(0, limit).replace(/\s+\S*$/, '').replace(/[\s.,:;—–-]+$/, '')}…`;
-    const words = lead.replace(/https?:\/\/\S+/g, '').trim();
-    const name = title ?? (words.length > 70 ? `${words.slice(0, 70).replace(/\s+\S*$/, '').replace(/[.,:;]$/, '')}…` : words.replace(/[.,:;]$/, ''));
+    const words = (paragraphs[0]?.length > 15 ? paragraphs[0] : lead).replace(/https?:\/\/\S+/g, '').trim();
+    const name = title ?? (words.length > 70 ? `${words.slice(0, 70).replace(/\s+\S*$/, '').replace(/[.,:;]$/, '')}…` : words.replace(/[.,:;]+$/, ''));
     return { lang, title, body, lead, name: name || slug, ...about };
   });
   post.first = post.texts[0];
@@ -67,6 +67,58 @@ for (const { name: slug } of readdirSync(at('posts'), { withFileTypes: true }).f
   posts.push(post);
 }
 posts.sort((a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug));
+
+// What to read next: the story a post belongs to, then the posts named close to it, then the nearest by rare words and tags
+
+const bySlug = new Map(posts.map((post) => [post.slug, post]));
+for (const post of posts) {
+  for (const slug of [post.continues, ...(post.related ?? [])]) if (slug && (!bySlug.has(slug) || slug === post.slug)) fail(`posts/${post.slug}: there is no other post "${slug}"`);
+  if (!post.continues) continue;
+  const earlier = bySlug.get(post.continues);
+  if (earlier.published >= post.published) fail(`posts/${post.slug}: it continues ${earlier.slug}, which is newer`);
+  if (earlier.next) fail(`posts/${post.slug}: ${earlier.slug} is already continued by ${earlier.next.slug}`);
+  earlier.next = post;
+  post.before = earlier;
+}
+const spread = new Map();
+const written = {};
+for (const post of posts) {
+  // The first letters stand for the word: endings differ, the sense does not. How rare a word is, is counted in its own language.
+  post.words = new Map();
+  for (const { lang, title, body } of post.texts) {
+    const text = `${title ?? ''} ${title ?? ''} ${body.replace(/\]\([^)]*\)|https?:\S+|<[^>]*>/g, ' ')}`.toLowerCase();
+    for (const [word] of text.matchAll(/\p{L}[\p{L}’']{3,}/gu)) { const key = `${lang} ${word.slice(0, 6)}`; post.words.set(key, (post.words.get(key) ?? 0) + 1); }
+    written[lang] = (written[lang] ?? 0) + 1;
+  }
+  for (const word of post.words.keys()) spread.set(word, (spread.get(word) ?? 0) + 1);
+}
+for (const post of posts) {
+  let sum = 0;
+  for (const [word, n] of post.words) { const weight = (1 + Math.log(n)) * Math.max(0, Math.log(written[word.slice(0, 2)] / spread.get(word) / 5)); post.words.set(word, weight); sum += weight ** 2; }
+  post.length = Math.sqrt(sum) || 1;
+}
+const using = (tag) => posts.filter((post) => post.tags.includes(tag)).length;
+const rare = Object.fromEntries(Object.keys(tags).map((tag) => [tag, Math.log(posts.length / (using(tag) || 1)) / Math.log(posts.length)]));
+const closeness = (a, b) => {
+  let sum = 0;
+  for (const [word, weight] of a.words) sum += weight * (b.words.get(word) ?? 0);
+  const shared = a.tags.filter((tag) => b.tags.includes(tag)).reduce((total, tag) => total + rare[tag] ** 2, 0);
+  return sum / a.length / b.length + shared * 0.3 + (a.related?.includes(b.slug) || b.related?.includes(a.slug) ? 10 : 0);
+};
+const nextTo = (post) => {
+  const story = [];
+  for (let later = post.next, earlier = post.before; story.length < 3 && (later || earlier);) {
+    if (later) { story.push({ post: later, part: 'later' }); later = later.next; }
+    if (earlier && story.length < 3) { story.push({ post: earlier, part: 'earlier' }); earlier = earlier.before; }
+  }
+  const others = posts.filter((other) => other !== post && !story.some((one) => one.post === other))
+    .map((other) => ({ post: other, score: closeness(post, other) })).sort((a, b) => b.score - a.score).slice(0, 5 - story.length);
+  // Five cards, or three when the rest would be there by chance.
+  if (others.at(-1).score < 0.06) others.length = Math.max(0, 3 - story.length);
+  // The first card is large: a story opens with its continuation, anything else with a picture if one of the nearest has it.
+  if (!story.length) others.unshift(...others.splice(Math.max(0, others.slice(0, 3).findIndex((one) => one.post.first.cover && one.score > others[0].score / 2)), 1));
+  return [...story, ...others];
+};
 
 // Pictures: a copy 800 wide for phones and a small one for the lists
 
@@ -93,6 +145,17 @@ const thumb = async (slug, name) => {
   if (!existsSync(at(file))) {
     mkdirSync(at('img', slug), { recursive: true });
     await sharp(at('posts', slug, name)).flatten({ background: '#fff' }).resize(264, tall, { position: height > width ? 'top' : 'centre' }).webp({ quality: 76 }).toFile(at(file));
+  }
+  return { file, tall };
+};
+const card = async (slug, name) => {
+  const { width, height } = await size(`posts/${slug}/${name}`);
+  const file = `img/${slug}/${name.replace(/\.webp$/, '')}-480.webp`;
+  const tall = Math.round(Math.min(600, Math.max(240, (480 * height) / width)));
+  made.add(file);
+  if (!existsSync(at(file))) {
+    mkdirSync(at('img', slug), { recursive: true });
+    await sharp(at('posts', slug, name)).flatten({ background: '#fff' }).resize(480, tall, { position: height > width ? 'top' : 'centre' }).webp({ quality: 74 }).toFile(at(file));
   }
   return { file, tall };
 };
@@ -204,18 +267,35 @@ const article = (post, text, i, alone) => {
 <div class="text">${top}${html(slug, text.body, alone || !i).trim()}</div></div></article>`;
 };
 
-for (const [n, post] of posts.entries()) {
+for (const post of posts) {
   const { slug, texts } = post;
   for (const text of texts) {
     const named = [...text.body.matchAll(/!\[(?:\\.|[^\]])*\]\(([^\s)]+)/g)].map((m) => m[1].replace('.mp4', '.webp'));
     for (const name of [...named, ...(text.cover ? [text.cover] : [])]) pictures.set(`${slug}/${name}`, await smaller(slug, name));
   }
   const langs = texts.map((text) => text.lang);
-  const near = (other, be, en, side) => (other ? `<a class="${side}" href="/blog/${other.slug}"><small>${both(be, en)}</small><b lang="${other.first.lang}">${nice(esc(other.first.name))}</b></a>` : '');
-  const after = `<ul class="tags">${tagLinks(post.tags)}</ul>
-<nav class="near">${near(posts[n - 1], 'Навейшы', 'Newer', 'newer')}${near(posts[n + 1], 'Ранейшы', 'Older', 'older')}</nav>`;
+  const next = nextTo(post);
+  const cards = async (fixed) => (await Promise.all(next.map(async ({ post: other, part }, i) => {
+    // The same language as this page has, or else Belarusian or English, as the interface does.
+    const same = fixed && other.texts.length > 1 && other.texts.find((text) => text.lang === fixed);
+    const main = same || other.first;
+    const english = !same && other.texts.length > 1 && other.texts.find((text) => text.lang === 'en');
+    const words = (text, kind) => `<div${kind ? ` class="${kind}"` : ''} lang="${text.lang}"><h3><a href="/blog/${other.slug}${same ? `/${fixed}` : ''}">${nice(esc(text.name))}</a></h3>${!i && text.title && text.lead ? `<p>${nice(esc(text.lead))}</p>` : ''}</div>`;
+    let cover = '';
+    if (main.cover && !i) {
+      const p = await smaller(other.slug, main.cover);
+      cover = img(p, { sizes: '(max-width: 720px) calc(100vw - 40px), 490px', style: `aspect-ratio:1/${Math.min(1.1, Math.max(0.5, p.height / p.width)).toFixed(3)}` });
+    } else if (main.cover) {
+      const small = await card(other.slug, main.cover);
+      cover = `<img src="/${small.file}" width="480" height="${small.tall}" alt="" loading="lazy" decoding="async">`;
+    }
+    const label = part ? `<b>${part === 'later' ? both('Працяг', 'What came next') : both('Раней', 'Earlier')}</b> ` : '';
+    return `<article class="card">${cover}${english ? words(main, 'be') + words(english, 'en') : words(main)}<footer>${label}${time(main.published)}</footer></article>`;
+  }))).join('');
+  const after = async (fixed) => `<ul class="tags">${tagLinks(post.tags)}</ul>
+<aside class="next"><h2>${both('Далей', 'Read next')}</h2><div class="cards">${await cards(fixed)}</div></aside>`;
   const alternate = langs.length > 1 ? `${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}/blog/${slug}/${l}">`).join('\n')}\n<link rel="alternate" hreflang="x-default" href="${site}/blog/${slug}">\n` : '';
-  const make = (fixed) => {
+  const make = async (fixed) => {
     const shown = fixed ? texts.filter((text) => text.lang === fixed) : texts;
     const main = shown[0];
     const path = `/blog/${slug}${fixed ? `/${fixed}` : ''}`;
@@ -227,11 +307,11 @@ for (const [n, post] of posts.entries()) {
     pages.set(path, page({
       path, langs, fixed, type: 'article', title: main.name, about: main.lead, image: main.cover && `posts/${slug}/${main.cover}`,
       head: `${alternate}<meta property="article:published_time" content="${main.published}">\n${hide}<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n`,
-      switcher, body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${after}</main>`,
+      switcher, body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${await after(fixed)}</main>`,
     }));
   };
-  make();
-  if (langs.length > 1) langs.forEach(make);
+  await make();
+  if (langs.length > 1) for (const lang of langs) await make(lang);
 }
 
 const count = (tag) => posts.filter((post) => post.tags.includes(tag)).length;

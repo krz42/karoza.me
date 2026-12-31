@@ -1,5 +1,9 @@
 {
   "tags": [],
+  "continues": "new-toy-new-interest",
+  "related": [
+    "books-stand-on-shelves"
+  ],
   "languages": {
     "be": {
       "published": "2026-07-14T23:36+02:00",

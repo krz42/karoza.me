@@ -20,7 +20,7 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--acc
 a:hover { color: var(--accent); }
 h1, h2, h3 { font-family: var(--sans); font-weight: 800; letter-spacing: -.025em; line-height: 1.12; text-wrap: balance; margin: 0; }
 
-.top, .tags, .langs, .when, .near, .foot { font: 500 15px/1.4 var(--sans); }
+.top, .tags, .langs, .when, .foot { font: 500 15px/1.4 var(--sans); }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; padding: 10px 20px; }
 .top a, .langs span { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .top nav { display: flex; gap: 20px; }
@@ -69,11 +69,20 @@ a.play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 
 .gallery img { min-width: 0; width: 0; }
 .tags { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 40px 0 0; padding: 0; list-style: none; }
 .tags a { display: inline-flex; align-items: center; min-height: 44px; text-decoration-color: var(--line); }
-.near { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 32px 0 0; padding: 24px 0 0; border-top: 1px solid var(--line); }
-.near a { text-decoration: none; }
-.near small { display: block; margin-bottom: 4px; font-size: 15px; color: var(--quiet); }
-.near b { font-weight: 700; font-size: 18px; line-height: 1.3; letter-spacing: -.01em; }
-.near .older { grid-column: 2; }
+.next { width: min(100vw - 40px, 1000px); margin: 56px 0 0 50%; transform: translateX(-50%); }
+.next h2 { margin: 0 0 20px; padding-top: 20px; border-top: 3px solid var(--text); font-size: 28px; }
+.cards { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 36px 24px; align-items: start; }
+.card { position: relative; min-width: 0; }
+.card:first-child { grid-row: span 2; }
+.card img { width: 100%; object-fit: cover; border-radius: 6px; margin-bottom: 12px; }
+.card h3 { font-size: 17px; line-height: 1.25; letter-spacing: -.015em; font-weight: 700; text-wrap: wrap; }
+.card h3 a { text-decoration-color: var(--line); }
+.card a::before { content: ""; position: absolute; inset: 0; }
+.card:hover h3 a { color: var(--accent); text-decoration-color: currentColor; }
+.card:first-child h3 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; line-height: 1.1; letter-spacing: -.025em; }
+.card p { margin: 10px 0 0; font-size: 17px; line-height: 1.5; }
+.card footer { margin-top: 8px; color: var(--quiet); font: 500 14px/1.4 var(--sans); }
+.card footer b { color: var(--accent); font-weight: 700; margin-right: 6px; }
 .foot { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 64px; padding: 12px var(--side) 40px; color: var(--quiet); }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; text-decoration-color: var(--line); }
 
@@ -114,4 +123,9 @@ a.play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 
 @media (max-width: 640px) {
   .gallery div { display: grid; justify-items: start; }
   .gallery img { width: auto; max-height: 86svh; }
+}
+@media (max-width: 720px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; }
+  .card:first-child { grid-column: span 2; }
+  .card h3 { font-size: 16px; }
 }

@@ -2,6 +2,9 @@
   "tags": [
     "articles"
   ],
+  "related": [
+    "local-solution"
+  ],
   "languages": {
     "ru": {
       "published": "2021-11-14T02:29+01:00",

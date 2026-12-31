@@ -1,5 +1,11 @@
 {
   "tags": [],
+  "continues": "software-that-just-works",
+  "related": [
+    "premature-organisation",
+    "disorganised-bookmarks",
+    "bowl"
+  ],
   "languages": {
     "be": {
       "published": "2026-04-10T22:04+02:00"

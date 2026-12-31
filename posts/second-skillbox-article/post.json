@@ -2,6 +2,10 @@
   "tags": [
     "articles"
   ],
+  "continues": "first-skillbox-article",
+  "related": [
+    "rgb-alternatives"
+  ],
   "languages": {
     "ru": {
       "published": "2021-08-09T11:02+02:00"

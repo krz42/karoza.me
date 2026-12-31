@@ -3,6 +3,9 @@
     "articles",
     "design"
   ],
+  "related": [
+    "design-against-its-message"
+  ],
   "languages": {
     "ru": {
       "published": "2021-08-13T13:23+02:00",

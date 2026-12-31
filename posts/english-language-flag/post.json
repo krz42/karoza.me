@@ -5,6 +5,9 @@
     "flags",
     "language"
   ],
+  "related": [
+    "flags-and-languages"
+  ],
   "languages": {
     "be": {
       "published": "2024-05-22T10:46+02:00",

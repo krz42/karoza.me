@@ -3,6 +3,9 @@
     "articles",
     "ux"
   ],
+  "related": [
+    "popsocket"
+  ],
   "languages": {
     "ru": {
       "published": "2019-03-14T17:31+01:00",
