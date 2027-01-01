@@ -82,9 +82,9 @@ h2 .quiet { margin: calc((20px - var(--high)) / 2) calc((16px - var(--high)) / 2
 .look svg { display: block; width: 100%; height: 100%; }
 .look:hover span { background: var(--soft); }
 .look :checked + span { box-shadow: inset 0 0 0 2px var(--link); background: none; }
-.tune { display: grid; }
-.tune .row > span { flex: 0 0 auto; min-width: 96px; }
-.tune .textual { justify-self: end; }
+.tune { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; }
+.tune .row { display: contents; }
+.tune .textual { grid-column: 2; justify-self: end; }
 input[type=range] { appearance: none; flex: 1; min-width: 0; height: var(--high); background: none; cursor: pointer; }
 input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: var(--off); }
 input[type=range]::-moz-range-track { height: 2px; border-radius: 1px; background: var(--off); }

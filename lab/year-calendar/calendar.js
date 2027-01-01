@@ -63,7 +63,7 @@ export function fromQuery(text, base, known) {
   const query = new URLSearchParams(text);
   const get = (name) => query.get(name) ?? '';
   const state = { ...base };
-  for (const [name, allowed] of [['format', ['horizontal', 'vertical']], ['lang', ['be', 'en']]]) if (allowed.includes(get(name))) state[name] = get(name);
+  for (const [name, allowed] of [['format', ['horizontal', 'vertical']], ['lang', LANGUAGES]]) if (allowed.includes(get(name))) state[name] = get(name);
   const year = Number(get('year'));
   if (Number.isInteger(year) && year >= known.firstYear && year <= known.lastYear) state.year = year;
   if (/^[01]$/.test(get('quarters'))) state.quarters = get('quarters') === '1';
@@ -96,8 +96,19 @@ export function styleOf(state, holidays, number) {
   return block?.style ?? 0;
 }
 
-const MONTHS = { be: 'Сту Лют Сак Кра Тра Чэр Ліп Жні Вер Кас Ліс Сне', en: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec' };
-export const WEEK = { be: 'Пн Аў Ср Чц Пт Сб Нд', en: 'Mo Tu We Th Fr Sa Su' };
+const MONTHS = {
+  be: 'Сту Лют Сак Кра Тра Чэр Ліп Жні Вер Кас Ліс Сне',
+  pl: 'Sty Lut Mar Kwi Maj Cze Lip Sie Wrz Paź Lis Gru',
+  en: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec',
+  uk: 'Січ Лют Бер Кві Тра Чер Лип Сер Вер Жов Лис Гру',
+};
+export const WEEK = {
+  be: 'Пн Аў Ср Чц Пт Сб Нд',
+  pl: 'Pn Wt Śr Cz Pt So Nd',
+  en: 'Mo Tu We Th Fr Sa Su',
+  uk: 'Пн Вт Ср Чт Пт Сб Нд',
+};
+export const LANGUAGES = Object.keys(WEEK);
 const PT = 25.4 / 72;
 const CAP = 0.711; // the height of a digit, in the size of the type
 const DIGIT = words[0][0] / unitsPerEm;

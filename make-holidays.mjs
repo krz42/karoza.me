@@ -15,7 +15,7 @@ rmSync(join(folder, 'holidays'), { recursive: true, force: true });
 mkdirSync(join(folder, 'holidays'), { recursive: true });
 
 const DAY = 864e5;
-const names = { be: new Intl.DisplayNames('be', { type: 'region' }), en: new Intl.DisplayNames('en', { type: 'region' }) };
+const languages = ['be', 'pl', 'en', 'uk'];
 const codes = Object.keys(new Holidays().getCountries()).filter((code) => !left.has(code));
 for (const code of codes) {
   const source = new Holidays(code);
@@ -43,18 +43,16 @@ for (const [, target, old] of zoneinfo('tzdata.zi').map((line) => /^L (\S+) (\S+
 const zones = codes.map((code) => [code, [...country].filter(([, of]) => of === code).map(([zone]) => zone)]).filter(([, its]) => its.length);
 
 // Sorted here, because not every browser knows the Belarusian alphabet or the Belarusian names.
-const list = (lang) => codes.map((code) => [code, names[lang].of(code)]).sort((a, b) => a[1].localeCompare(b[1], lang));
+const list = (lang) => {
+  const names = new Intl.DisplayNames(lang, { type: 'region' });
+  return codes.map((code) => [code, names.of(code).replaceAll('ʼ', '’')]).sort((a, b) => a[1].localeCompare(b[1], lang));
+};
 const text = (lang) => list(lang).map(([code, name]) => `    [${JSON.stringify(code)}, ${JSON.stringify(name)}],`).join('\n');
 writeFileSync(join(folder, 'countries.js'), `// Made by make-holidays.mjs. Do not edit.
 export const firstYear = ${FIRST};
 export const lastYear = ${LAST};
 export const countries = {
-  be: [
-${text('be')}
-  ],
-  en: [
-${text('en')}
-  ],
+${languages.map((lang) => `  ${lang}: [\n${text(lang)}\n  ],`).join('\n')}
 };
 export const zones = {
 ${zones.map(([code, its]) => `  ${code}: '${its.join(' ')}',`).join('\n')}

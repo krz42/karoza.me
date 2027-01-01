@@ -1,11 +1,11 @@
 import {
-  BLACK, EVERY, GRADE, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, withYear, yearFor,
+  BLACK, EVERY, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, withYear, yearFor,
 } from './calendar.js';
 import { countries, firstYear, lastYear, zones } from './countries.js';
 
 const TEXT = {
   be: {
-    home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, heading: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
+    home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
     format: 'Фармат', vertical: 'Вертыкальны', horizontal: 'Гарызантальны', quarters: 'Водступ паміж кварталамі',
     week: 'Дні тыдня', holidays: 'Святочныя дні', date: 'Дакладны дзень', every: 'Кожны … дзень',
     weekdays: ['панядзелак', 'аўторак', 'серада', 'чацвер', 'пятніца', 'субота', 'нядзеля'],
@@ -15,8 +15,19 @@ const TEXT = {
     failed: 'Святы не загрузіліся.', again: 'Паспрабаваць яшчэ раз', check: 'Святы могуць змяніцца: перад друкам правер важныя для цябе. Дадзеныя:',
     download: 'Спампаваць PDF', downloading: 'PDF спампоўваецца',
   },
+  pl: {
+    home: 'Aleś Karoza', title: (year) => `Kalendarz na ${year} rok`, page: 'Kalendarz na rok do druku', year: 'Rok',
+    format: 'Format', vertical: 'Pionowy', horizontal: 'Poziomy', quarters: 'Odstęp między kwartałami',
+    week: 'Dni tygodnia', holidays: 'Święta', date: 'Konkretny dzień', every: 'Co … dni',
+    weekdays: ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'],
+    style: 'Styl', styles: ['cienki', 'gruby', 'cienki półprzezroczysty', 'gruby półprzezroczysty'], edit: 'Zmień styl', weight: 'Grubość', clear: 'Przezroczystość', reset: 'Przywróć',
+    country: 'Kraj', nth: 'Co', ordinal: () => 'dni', from: 'Począwszy od',
+    add: 'Dodaj', remove: 'Usuń', removed: 'Usunięto', undo: 'Cofnij',
+    failed: 'Nie udało się wczytać świąt.', again: 'Spróbuj ponownie', check: 'Święta mogą się zmienić: przed drukiem sprawdź te, które są dla ciebie ważne. Dane:',
+    download: 'Pobierz PDF', downloading: 'Pobieranie PDF',
+  },
   en: {
-    home: 'Aleś Karoza', title: (year) => `Calendar for ${year}`, heading: (year) => `Calendar for ${year}`, page: 'Year calendar for print', year: 'Year',
+    home: 'Aleś Karoza', title: (year) => `Calendar for ${year}`, page: 'Year calendar for print', year: 'Year',
     format: 'Format', vertical: 'Vertical', horizontal: 'Horizontal', quarters: 'Space between quarters',
     week: 'Days of the week', holidays: 'Holidays', date: 'Exact day', every: 'Every … day',
     weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
@@ -26,7 +37,19 @@ const TEXT = {
     failed: 'The holidays did not load.', again: 'Try again', check: 'Holidays can change: check the ones that matter to you before printing. Data:',
     download: 'Download PDF', downloading: 'Downloading the PDF',
   },
+  uk: {
+    home: 'Алесь Кароза', title: (year) => `Календар на ${year} рік`, page: 'Календар на рік для друку', year: 'Рік',
+    format: 'Формат', vertical: 'Вертикальний', horizontal: 'Горизонтальний', quarters: 'Відступ між кварталами',
+    week: 'Дні тижня', holidays: 'Свята', date: 'Конкретний день', every: 'Кожен … день',
+    weekdays: ['понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота', 'неділя'],
+    style: 'Стиль', styles: ['тонкий', 'жирний', 'тонкий напівпрозорий', 'жирний напівпрозорий'], edit: 'Змінити стиль', weight: 'Товщина', clear: 'Прозорість', reset: 'Скинути',
+    country: 'Країна', nth: 'Кожен', ordinal: () => '-й день', from: 'Починаючи з',
+    add: 'Додати', remove: 'Прибрати', removed: 'Прибрано', undo: 'Повернути',
+    failed: 'Свята не завантажилися.', again: 'Спробувати ще раз', check: 'Свята можуть змінитися: перед друком перевір важливі для тебе. Дані:',
+    download: 'Завантажити PDF', downloading: 'PDF завантажується',
+  },
 };
+const NAMES = { be: 'Беларуская', pl: 'Polski', en: 'English', uk: 'Українська' };
 const $ = (id) => document.getElementById(id);
 const wide = matchMedia('(min-width: 861px)');
 
@@ -117,7 +140,7 @@ function controls() {
   const s = t();
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => [firstYear + i, firstYear + i]);
   const year = `<label class="year">${state.year}${icon(ICONS.down)}<select data-year data-key="year" aria-label="${s.year}">${options(years, state.year)}</select></label>`;
-  return `<h1>${s.heading(year)}</h1>
+  return `<h1>${s.title(year)}</h1>
   <section class="block" aria-label="${s.format}"><h2>${s.format}</h2>
     <div class="segments" role="radiogroup" aria-label="${s.format}">${['horizontal', 'vertical'].map((format) => `<label><input type="radio" name="format" value="${format}" data-key="${format}"${state.format === format ? ' checked' : ''}><span>${s[format]}</span></label>`).join('')}</div>
     <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label></section>
@@ -141,7 +164,7 @@ function render(focus) {
   document.documentElement.lang = state.lang;
   const key = focus ?? document.activeElement?.dataset?.key;
   const scroll = $('controls').scrollTop;
-  $('top').innerHTML = `<a href="/">${s.home}</a><div>${Object.keys(TEXT).map((lang) => `<button type="button" data-lang="${lang}" data-key="lang-${lang}" aria-pressed="${lang === state.lang}" lang="${lang}" aria-label="${{ be: 'Беларуская', en: 'English' }[lang]}">${lang.toUpperCase()}</button>`).join('')}</div>`;
+  $('top').innerHTML = `<a href="/">${s.home}</a><div>${LANGUAGES.map((lang) => `<button type="button" data-lang="${lang}" data-key="lang-${lang}" aria-pressed="${lang === state.lang}" lang="${lang}" aria-label="${NAMES[lang]}">${lang.toUpperCase()}</button>`).join('')}</div>`;
   $('controls').innerHTML = controls();
   $('bar').innerHTML = `<button type="button" id="download" data-key="download">${s.download}</button>`;
   $('controls').scrollTop = scroll;
