@@ -49,13 +49,46 @@ export const withYear = (state, year) => ({
   }),
 });
 
-// The address. Every value is readable: ?format=vertical&blocks=12345.1_67.2_PL.2_2027-02-14.1_2027-01-08.1.14
+// The address reads like a sentence: a style, and what has it. ?year=2027&lang=be&thin=mon-fri&bold=sat-sun,PL,02-14&pale=every-14-from-01-08
+// The blocks stand in their order, as a lower one wins; a style may come twice. What is as by default is left out,
+// but not the year, the language, the days and the holidays: for another visitor they would be others.
+const LOOKS = ['thin', 'bold', 'pale', 'bold-pale']; // the styles
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const NO_DAY = 'no-day'; // a block of days of the week where none is chosen
+const same = (a, b) => a.grade === b.grade && a.black === b.black;
+
+// [0, 1, 2, 4] is mon-wed.fri
+const writeDays = (days) => days.filter((day) => !days.includes(day - 1)).map((first) => {
+  let last = first;
+  while (days.includes(last + 1)) last += 1;
+  return first === last ? DAYS[first] : `${DAYS[first]}-${DAYS[last]}`;
+}).join('.') || NO_DAY;
+function readDays(text) {
+  if (text === NO_DAY) return [];
+  const days = text.split('.').flatMap((part) => {
+    const [first, last = first, more] = part.split('-').map((name) => DAYS.indexOf(name));
+    return first < 0 || last < first || more !== undefined ? [NaN] : DAYS.map((_, day) => day).slice(first, last + 1);
+  });
+  return days.some(Number.isNaN) ? null : [...new Set(days)].sort();
+}
+
 export function toQuery(state) {
-  const block = ({ days, country, from, every, style }) => `${days ? days.map((day) => day + 1).join('') || 0 : country ?? isoDate(from)}.${style + 1}${every ? `.${every}` : ''}`;
-  return `?${new URLSearchParams({
-    format: state.format, lang: state.lang, year: state.year, quarters: Number(state.quarters),
-    blocks: state.blocks.map(block).join('_') || 'none', styles: state.styles.map(({ grade, black }) => `${grade}.${black}`).join('_'),
-  })}`;
+  const date = (number) => isoDate(number).replace(`${state.year}-`, '');
+  const block = ({ days, country, from, every }) => (days ? writeDays(days) : country ?? `${every ? `every-${every}-from-` : ''}${date(from)}`);
+  const parts = [`year=${state.year}`];
+  if (state.format !== 'horizontal') parts.push(`format=${state.format}`);
+  if (!state.quarters) parts.push('quarters=off');
+  parts.push(`lang=${state.lang}`);
+  state.blocks.forEach((item, i) => {
+    if (i && state.blocks[i - 1].style === item.style) parts.push(`${parts.pop()},${block(item)}`);
+    else parts.push(`${LOOKS[item.style]}=${block(item)}`);
+  });
+  if (!state.blocks.length) parts.push('days=none');
+  state.styles.forEach(({ grade, black }, i) => {
+    if (grade !== STYLES[i].grade) parts.push(`${LOOKS[i]}-grade=${grade}`);
+    if (black !== STYLES[i].black) parts.push(`${LOOKS[i]}-black=${black}`);
+  });
+  return `?${parts.join('&')}`;
 }
 
 // An address comes from anywhere: what is not understood stays as it is by default.
@@ -66,24 +99,24 @@ export function fromQuery(text, base, known) {
   for (const [name, allowed] of [['format', ['horizontal', 'vertical']], ['lang', LANGUAGES]]) if (allowed.includes(get(name))) state[name] = get(name);
   const year = Number(get('year'));
   if (Number.isInteger(year) && year >= known.firstYear && year <= known.lastYear) state.year = year;
-  if (/^[01]$/.test(get('quarters'))) state.quarters = get('quarters') === '1';
-  const within = (value, [low, high]) => Math.min(high, Math.max(low, Number(value)));
-  const styles = get('styles').split('_').map((item) => /^(-?\d{1,3})\.(\d{1,3})$/.exec(item));
-  if (styles.length === STYLES.length && styles.every(Boolean)) state.styles = styles.map(([, grade, black]) => ({ grade: within(grade, GRADE), black: within(black, BLACK) }));
+  if (['on', 'off'].includes(get('quarters'))) state.quarters = get('quarters') === 'on';
+  const number = (name, [low, high], otherwise) => (/^-?\d{1,3}$/.test(get(name)) ? Math.min(high, Math.max(low, Number(get(name)))) : otherwise);
+  const styles = base.styles.map(({ grade, black }, i) => ({ grade: number(`${LOOKS[i]}-grade`, GRADE, grade), black: number(`${LOOKS[i]}-black`, BLACK, black) }));
+  if (!styles.every((style, i) => same(style, base.styles[i]))) state.styles = styles;
   const taken = new Set();
-  const blocks = get('blocks').split('_').slice(0, 366).flatMap((item) => {
-    const [, what, look, every = 0] = /^([A-Z]{2}|0|[1-7]{1,7}|\d{4}-\d\d-\d\d)\.([1-4])(?:\.(\d{1,3}))?$/.exec(item) ?? [];
-    const style = look - 1;
-    if (/^\d{1,7}$/.test(what)) {
-      const days = [...new Set(what)].map((digit) => digit - 1).filter((day) => day >= 0 && !taken.has(day)).sort();
-      for (const day of days) taken.add(day);
-      return [{ days, style }];
+  const items = [...query].filter(([name]) => LOOKS.includes(name)).flatMap(([name, value]) => value.split(',').map((item) => [item, LOOKS.indexOf(name)]));
+  const blocks = items.slice(0, 366).flatMap(([item, style]) => {
+    if (known.codes.includes(item)) return [{ country: item, style }];
+    const [, every = 0, own = `${state.year}-`, rest] = /^(?:every-(\d{1,3})-from-)?(\d{4}-)?(\d\d-\d\d)$/.exec(item) ?? [];
+    if (rest) {
+      const from = fromIso(own + rest);
+      return from === null || (every && (every < EVERY[0] || every > EVERY[1])) ? [] : [{ from, every: Number(every), style }];
     }
-    if (known.codes.includes(what)) return [{ country: what, style }];
-    const from = what && fromIso(what);
-    return !from || (every && (every < EVERY[0] || every > EVERY[1])) ? [] : [{ from, every: Number(every), style }];
+    const days = readDays(item)?.filter((day) => !taken.has(day));
+    for (const day of days ?? []) taken.add(day);
+    return days ? [{ days, style }] : [];
   });
-  if (blocks.length || get('blocks') === 'none') state.blocks = blocks;
+  if (blocks.length || get('days') === 'none') state.blocks = blocks;
   return state;
 }
 
