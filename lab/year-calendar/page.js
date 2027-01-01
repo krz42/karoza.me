@@ -6,6 +6,7 @@ import { countries, firstYear, lastYear, zones } from './countries.js';
 const TEXT = {
   be: {
     home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
+    why: 'Надрукуй каляндар у бліжэйшай друкарні і адзначай на ім маркерам дні нараджэння, водпускі і памятныя даты, запісвай усё важнае. Калі год скончыцца, застанецца ўспамін, не горшы за фотаальбом.',
     format: 'Фармат', vertical: 'Вертыкальны', horizontal: 'Гарызантальны', quarters: 'Водступ паміж кварталамі',
     week: 'Дні тыдня', holidays: 'Святочныя дні', date: 'Дакладны дзень', every: 'Кожны … дзень',
     months: 'студзеня лютага сакавіка красавіка мая чэрвеня ліпеня жніўня верасня кастрычніка лістапада снежня',
@@ -14,11 +15,12 @@ const TEXT = {
     country: 'Краіна', nth: 'Кожны', ordinal: (n) => `-${n % 10 === 2 || n % 10 === 3 ? (n % 100 === 12 || n % 100 === 13 ? 'ы' : 'і') : 'ы'} дзень`, from: 'Пачынаючы з',
     add: 'Дадаць', remove: 'Прыбраць', removed: 'Прыбрана', undo: 'Вярнуць',
     failed: 'Святы не загрузіліся.', again: 'Паспрабаваць яшчэ раз', check: 'Правер даты. Крыніца:',
-    download: 'Спампаваць PDF', downloading: 'PDF спампоўваецца',
+    download: 'Спампаваць PDF, A2', downloading: 'PDF спампоўваецца',
     keys: 'Стрэлкі выбіраюць дзень, Enter вылучае яго, плюс і мінус мяняюць маштаб, 0 паказвае ўвесь аркуш',
   },
   pl: {
     home: 'Aleś Karoza', title: (year) => `Kalendarz na ${year} rok`, page: 'Kalendarz na rok do druku', year: 'Rok',
+    why: 'Wydrukuj kalendarz w najbliższej drukarni i zaznaczaj na nim markerem urodziny, urlopy i pamiętne daty, zapisuj wszystko, co ważne. Gdy rok się skończy, zostanie pamiątka nie gorsza niż album ze zdjęciami.',
     format: 'Format', vertical: 'Pionowy', horizontal: 'Poziomy', quarters: 'Odstęp między kwartałami',
     week: 'Dni tygodnia', holidays: 'Święta', date: 'Konkretny dzień', every: 'Co … dni',
     months: 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia',
@@ -27,11 +29,12 @@ const TEXT = {
     country: 'Kraj', nth: 'Co', ordinal: () => 'dni', from: 'Począwszy od',
     add: 'Dodaj', remove: 'Usuń', removed: 'Usunięto', undo: 'Cofnij',
     failed: 'Nie udało się wczytać świąt.', again: 'Spróbuj ponownie', check: 'Sprawdź daty. Źródło:',
-    download: 'Pobierz PDF', downloading: 'Pobieranie PDF',
+    download: 'Pobierz PDF, A2', downloading: 'Pobieranie PDF',
     keys: 'Strzałki wybierają dzień, Enter go wyróżnia, plus i minus zmieniają powiększenie, 0 pokazuje cały arkusz',
   },
   en: {
     home: 'Aleś Karoza', title: (year) => `Calendar for ${year}`, page: 'Year calendar for print', year: 'Year',
+    why: 'Print the calendar at the nearest print shop, mark birthdays, vacations and memorable dates on it with a marker, and write down what matters. When the year is over, you have a keepsake as good as a photo album.',
     format: 'Format', vertical: 'Vertical', horizontal: 'Horizontal', quarters: 'Space between quarters',
     week: 'Days of the week', holidays: 'Holidays', date: 'Exact day', every: 'Every … day',
     months: 'January February March April May June July August September October November December',
@@ -40,11 +43,12 @@ const TEXT = {
     country: 'Country', nth: 'Every', ordinal: (n) => `${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'} day`, from: 'Starting from',
     add: 'Add', remove: 'Remove', removed: 'Removed', undo: 'Undo',
     failed: 'The holidays did not load.', again: 'Try again', check: 'Check dates. Data:',
-    download: 'Download PDF', downloading: 'Downloading the PDF',
+    download: 'Download PDF, A2', downloading: 'Downloading the PDF',
     keys: 'Arrows choose a day, Enter marks it, plus and minus zoom, 0 shows the whole sheet',
   },
   uk: {
     home: 'Алесь Кароза', title: (year) => `Календар на ${year} рік`, page: 'Календар на рік для друку', year: 'Рік',
+    why: 'Надрукуй календар у найближчій друкарні й позначай на ньому маркером дні народження, відпустки й пам’ятні дати, записуй усе важливе. Коли рік скінчиться, залишиться спогад, не гірший за фотоальбом.',
     format: 'Формат', vertical: 'Вертикальний', horizontal: 'Горизонтальний', quarters: 'Відступ між кварталами',
     week: 'Дні тижня', holidays: 'Свята', date: 'Конкретний день', every: 'Кожен … день',
     months: 'січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня',
@@ -53,7 +57,7 @@ const TEXT = {
     country: 'Країна', nth: 'Кожен', ordinal: () => '-й день', from: 'Починаючи з',
     add: 'Додати', remove: 'Прибрати', removed: 'Прибрано', undo: 'Повернути',
     failed: 'Свята не завантажилися.', again: 'Спробувати ще раз', check: 'Перевір дати. Дані:',
-    download: 'Завантажити PDF', downloading: 'PDF завантажується',
+    download: 'Завантажити PDF, A2', downloading: 'PDF завантажується',
     keys: 'Стрілки вибирають день, Enter виділяє його, плюс і мінус змінюють масштаб, 0 показує весь аркуш',
   },
 };
@@ -153,6 +157,7 @@ function controls() {
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => [firstYear + i, firstYear + i]);
   const year = `<label class="year">${state.year}${icon(ICONS.down)}<select data-year data-key="year" aria-label="${s.year}">${options(years, state.year)}</select></label>`;
   return `<h1>${s.title(year)}</h1>
+  <p class="why">${s.why}</p>
   <section class="block" aria-label="${s.format}"><h2>${s.format}</h2>
     <div class="segments" role="radiogroup" aria-label="${s.format}">${['horizontal', 'vertical'].map((format) => `<label><input type="radio" name="format" value="${format}" data-key="${format}"${state.format === format ? ' checked' : ''}><span>${s[format]}</span></label>`).join('')}</div>
     <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label></section>

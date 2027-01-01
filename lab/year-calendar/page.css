@@ -48,7 +48,8 @@ input[type=date]:focus-within { outline: 2px solid var(--link); outline-offset: 
 #sheet .ring { fill: none; stroke: #0b57d0; stroke-width: .8; }
 
 #controls { grid-area: 2 / 2; overflow-y: auto; scrollbar-width: thin; padding: 12px var(--side) 32px; }
-h1 { margin: 0 0 24px; font-size: 24px; font-weight: 400; font-variation-settings: "GRAD" 150; line-height: 28px; letter-spacing: -.01em; white-space: nowrap; }
+h1 { margin: 0 0 12px; font-size: 24px; font-weight: 400; font-variation-settings: "GRAD" 150; line-height: 28px; letter-spacing: -.01em; white-space: nowrap; }
+.why { margin: 0 0 var(--between); color: var(--quiet); text-wrap: pretty; }
 .year { position: relative; display: inline-block; border-radius: 4px; }
 .year .icon { margin: 0 -3px 0 1px; vertical-align: -1px; color: var(--quiet); }
 .year:hover .icon { color: var(--text); }
@@ -116,7 +117,8 @@ input[type=number]::-webkit-inner-spin-button { display: none; }
 @media (max-width: 860px), (pointer: coarse) {
   .select select, input[type=date], input[type=number] { font-size: 16px; }
   .row input[type=date], .nth { width: 168px; }
-  h1 { font-size: 26px; line-height: 32px; margin-bottom: 28px; }
+  h1 { font-size: 26px; line-height: 32px; }
+  .why { line-height: 24px; }
   .icon, .year .icon { width: 20px; height: 20px; }
   .select .icon { top: calc(50% - 10px); }
   .switch { width: 44px; height: 26px; border-radius: 13px; }
