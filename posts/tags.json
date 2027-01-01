@@ -27,6 +27,10 @@
     "be": "Асацыяцыі",
     "en": "Associations"
   },
+  "bad-ux-good-ux": {
+    "be": "Дрэнны і цудоўны UX",
+    "en": "Bad UX, good UX"
+  },
   "bins": {
     "be": "Сметніцы",
     "en": "Bins"
@@ -70,6 +74,10 @@
   "details": {
     "be": "Дэталі",
     "en": "Details"
+  },
+  "dota-2": {
+    "be": "Dota 2",
+    "en": "Dota 2"
   },
   "e-ogonek": {
     "be": "Ę",
@@ -127,6 +135,10 @@
     "be": "Мемы",
     "en": "Memes"
   },
+  "mobile": {
+    "be": "Мабільныя",
+    "en": "Mobile"
+  },
   "music": {
     "be": "Музыка",
     "en": "Music"
@@ -138,6 +150,10 @@
   "observations": {
     "be": "Назіранні",
     "en": "Observations"
+  },
+  "old-school": {
+    "be": "Алдскул",
+    "en": "Old school"
   },
   "recursion": {
     "be": "Рэкурсія",

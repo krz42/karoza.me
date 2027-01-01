@@ -172,7 +172,7 @@ const figure = (slug, { href, text, title }, url, eager) => {
   const caption = title ? `<figcaption>${inline.parseInline(title.replaceAll('&quot;', '"'))}</figcaption>` : '';
   if (href.endsWith('.m4a')) return `<figure><audio controls preload="none" src="/posts/${slug}/${href}"></audio>${caption}</figure>`;
   if (href.endsWith('.mp4')) {
-    const poster = pictures.get(`${slug}/video.webp`);
+    const poster = pictures.get(`${slug}/${href.replace('.mp4', '.webp')}`);
     return `<figure${wide(poster) ? ' class="wide"' : ''}><video controls playsinline preload="none" poster="/${poster.file}" width="${poster.width}" height="${poster.height}" src="/posts/${slug}/${href}"></video>${caption}</figure>`;
   }
   const p = pictures.get(`${slug}/${href}`);
