@@ -3,6 +3,10 @@
     "be": "Рэклама",
     "en": "Ads"
   },
+  "aesthetic": {
+    "be": "Эстэтычна",
+    "en": "Aesthetic"
+  },
   "anime": {
     "be": "Анімэ",
     "en": "Anime"
@@ -71,6 +75,10 @@
     "be": "Ę",
     "en": "Ę"
   },
+  "experiments": {
+    "be": "Эксперыменты",
+    "en": "Experiments"
+  },
   "films": {
     "be": "Кіно",
     "en": "Films"
@@ -83,6 +91,10 @@
     "be": "Ежа",
     "en": "Food"
   },
+  "free": {
+    "be": "Бясплатна",
+    "en": "Free"
+  },
   "gadgets": {
     "be": "Прылады",
     "en": "Gadgets"
@@ -94,6 +106,10 @@
   "graphics": {
     "be": "Графіка",
     "en": "Graphics"
+  },
+  "humour": {
+    "be": "Гумар",
+    "en": "Humour"
   },
   "interfaces": {
     "be": "Інтэрфейсы",
@@ -146,6 +162,10 @@
   "size": {
     "be": "Памер",
     "en": "Size"
+  },
+  "software": {
+    "be": "Праграмы",
+    "en": "Software"
   },
   "telegram": {
     "be": "Telegram",

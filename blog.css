@@ -57,6 +57,7 @@ main { padding: 40px var(--side) 0; }
 .text hr { width: 64px; margin: 40px 0; border: 0; border-top: 3px solid var(--text); }
 .text code { font: .88em/1.4 ui-monospace, monospace; background: var(--soft); padding: 2px 5px; border-radius: 4px; }
 figure { margin: 32px 0; }
+audio { display: block; width: 100%; }
 figure img, figure video, .gallery img { border-radius: 6px; }
 figure > img, figure > video, figure > a img { max-height: 86vh; max-height: 86svh; width: auto; }
 figure.wide { width: min(100vw - 40px, 1000px); margin-left: 50%; transform: translateX(-50%); }

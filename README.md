@@ -12,7 +12,7 @@ To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or lat
 
 ## Blog
 
-- `posts/<address>/`: one post, at `karoza.me/blog/<address>`. `<language>.md` is the text (`be`, `en`, `pl`), its first line `# …` the title, if there is one; `post.json` holds the tags and, for each language, when it was published, when and where it was written (if that differs) and the cover; the pictures are `.webp`
+- `posts/<address>/`: one post, at `karoza.me/blog/<address>`. `<language>.md` is the text (`be`, `en`, `pl`), its first line `# …` the title, if there is one; `post.json` holds the tags and, for each language, when it was published, when and where it was written (if that differs) and the cover; the pictures are `.webp`, a video is `video.mp4` with its first picture `video.webp`, a sound is `.m4a`; both are put in the text like a picture
   - `"translated": "ru"` beside a language: the text was written in Russian and translated later; readers see a note under the date
   - `"continues": "<address>"`: the earlier post whose story this one goes on with; readers see "What came next" under one and "Earlier" under the other
   - `"related": ["<address>"]`: posts close to it, for both sides; the rest of "Read next" is found by rare words and tags

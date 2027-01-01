@@ -170,6 +170,7 @@ const pictures = new Map();
 const wide = ({ width, height }) => width >= 1000 && width / height > 1.25;
 const figure = (slug, { href, text, title }, url, eager) => {
   const caption = title ? `<figcaption>${inline.parseInline(title.replaceAll('&quot;', '"'))}</figcaption>` : '';
+  if (href.endsWith('.m4a')) return `<figure><audio controls preload="none" src="/posts/${slug}/${href}"></audio>${caption}</figure>`;
   if (href.endsWith('.mp4')) {
     const poster = pictures.get(`${slug}/video.webp`);
     return `<figure${wide(poster) ? ' class="wide"' : ''}><video controls playsinline preload="none" poster="/${poster.file}" width="${poster.width}" height="${poster.height}" src="/posts/${slug}/${href}"></video>${caption}</figure>`;
@@ -274,7 +275,7 @@ const article = (post, text, i, alone) => {
 for (const post of posts) {
   const { slug, texts } = post;
   for (const text of texts) {
-    const named = [...text.body.matchAll(/!\[(?:\\.|[^\]])*\]\(([^\s)]+)/g)].map((m) => m[1].replace('.mp4', '.webp'));
+    const named = [...text.body.matchAll(/!\[(?:\\.|[^\]])*\]\(([^\s)]+)/g)].map((m) => m[1].replace('.mp4', '.webp')).filter((name) => !name.endsWith('.m4a'));
     for (const name of [...named, ...(text.cover ? [text.cover] : [])]) pictures.set(`${slug}/${name}`, await smaller(slug, name));
   }
   const langs = texts.map((text) => text.lang);
