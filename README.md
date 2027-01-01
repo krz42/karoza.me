@@ -10,8 +10,8 @@ The page at [karoza.me](https://karoza.me): a name and links, in Belarusian or E
 
 ## Lab
 
-- `lab/year-calendar.html`: [a year on one A2 sheet](https://karoza.me/lab/year-calendar), made in the browser and downloaded as a PDF for a print shop; the address holds every choice. `calendar.js` is the calendar itself (the address, the days, the places on the sheet, the PDF), `page.js` and `page.css` the page around it, `glyphs.js` the outlines of the letters
-- `make-holidays.mjs`: makes `holidays/` and `countries.js` there from [date-holidays](https://github.com/commenthol/date-holidays) (data CC BY-SA 4.0), for 2027–2036; before 2036 change the years in it and run `npm install && node make-holidays.mjs`
+- `lab/year-calendar.html`: [a year on one A2 sheet](https://karoza.me/lab/year-calendar), made in the browser and downloaded as a PDF for a print shop; the address holds every choice. `calendar.js` is the calendar itself (the address, the days, the places on the sheet, the PDF), `page.js` and `page.css` the page around it, `glyphs.js` the outlines of the letters on the sheet, `type-*.woff2` Roboto Flex for the page with one axis, Grad
+- `make-holidays.mjs`: makes `holidays/` and `countries.js` (names, and the time zones by which the first country is chosen) there from [date-holidays](https://github.com/commenthol/date-holidays) (data CC BY-SA 4.0), for 2027–2036; before 2036 change the years in it and run `npm install && node make-holidays.mjs`
 
 To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or later) and commit everything. GitHub Pages serves the files as they are.
 

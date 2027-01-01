@@ -1,19 +1,22 @@
-@font-face { font-family: Inter; src: url(/fonts/inter.woff2) format("woff2"); font-weight: 500 800; font-display: fallback; }
+/* One weight of Roboto Flex; what matters more or is on has more Grad, as on the sheet. krz-home makes the files: make-font.py */
+@font-face { font-family: Flex; src: url(/lab/year-calendar/type-latin.woff2) format("woff2"); font-display: fallback; unicode-range: U+20-FF, U+2013-2026; }
+@font-face { font-family: Flex; src: url(/lab/year-calendar/type-latin-ext.woff2) format("woff2"); font-display: fallback; unicode-range: U+100-17F; }
+@font-face { font-family: Flex; src: url(/lab/year-calendar/type-cyrillic.woff2) format("woff2"); font-display: fallback; unicode-range: U+400-4FF; }
 /* A quiet panel beside the sheet: one size of text, one height of controls (--high), one left and one right edge. The step is 4 px.
    Space divides the blocks, a soft fill says "this can be pressed", black is kept for the download. A finger gets bigger controls. */
 :root {
   color-scheme: light dark;
   --back: #fff; --text: #1a1a1a; --quiet: #6b6b6b; --soft: #f3f3f2; --softer: #e8e8e6; --thumb: #fff; --desk: #f0f0ee; --link: #0b57d0; --off: #8c8c8c;
-  --high: 32px; --size: 13px; --side: 20px; --gap: 8px; --between: 28px; --round: 7px;
+  --high: 32px; --size: 14px; --side: 20px; --gap: 8px; --between: 28px; --round: 7px;
 }
 @media (prefers-color-scheme: dark) { :root { --back: #161616; --text: #ededed; --quiet: #a0a0a0; --soft: #232323; --softer: #323232; --thumb: #454545; --desk: #0c0c0c; --link: #8ab4f8; --off: #777; } }
-@media (max-width: 860px), (pointer: coarse) { :root { --high: 44px; --size: 15px; --gap: 8px; --between: 36px; --round: 10px; } }
+@media (max-width: 860px), (pointer: coarse) { :root { --high: 44px; --size: 16px; --gap: 8px; --between: 36px; --round: 10px; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0; height: 100vh; height: 100svh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 320px;
-  background: var(--back); color: var(--text); font: 500 var(--size)/20px Inter, system-ui, sans-serif;
+  background: var(--back); color: var(--text); font: 400 var(--size)/20px Flex, system-ui, sans-serif;
 }
 @media (pointer: coarse) { body { grid-template-columns: minmax(0, 1fr) 384px; } }
 button, select, input { font: inherit; color: inherit; margin: 0; }
@@ -35,14 +38,14 @@ label, select { cursor: pointer; }
 #sheet .ring { fill: none; stroke: #0b57d0; stroke-width: .8; }
 
 #controls { grid-area: 2 / 2; overflow-y: auto; scrollbar-width: thin; padding: 12px var(--side) 32px; }
-h1 { margin: 0 0 24px; font-size: 22px; font-weight: 700; line-height: 28px; letter-spacing: -.025em; white-space: nowrap; }
+h1 { margin: 0 0 24px; font-size: 24px; font-weight: 400; font-variation-settings: "GRAD" 150; line-height: 28px; letter-spacing: -.01em; white-space: nowrap; }
 .year { position: relative; display: inline-block; border-radius: 4px; }
 .year .icon { margin: 0 -3px 0 1px; vertical-align: -1px; color: var(--quiet); }
 .year:hover .icon { color: var(--text); }
 .year select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; letter-spacing: 0; }
 
 .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); margin-bottom: var(--between); }
-h2 { display: flex; justify-content: space-between; align-items: center; margin: 0; font-size: inherit; font-weight: 650; line-height: 20px; letter-spacing: -.005em; }
+h2 { display: flex; justify-content: space-between; align-items: center; margin: 0; font-size: inherit; font-weight: 400; font-variation-settings: "GRAD" 150; line-height: 20px; }
 h2 .quiet { margin: calc((20px - var(--high)) / 2) calc((16px - var(--high)) / 2) calc((20px - var(--high)) / 2) 0; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: var(--high); }
 .row > span:first-child { color: var(--quiet); }
@@ -52,24 +55,26 @@ h2 .quiet { margin: calc((20px - var(--high)) / 2) calc((16px - var(--high)) / 2
 
 /* One of two: a track with a thumb that slides. */
 .segments { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: var(--high); padding: 2px; border-radius: var(--round); background: var(--soft); }
-.segments::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: calc(50% - 2px); border-radius: calc(var(--round) - 2px); background: var(--thumb); box-shadow: 0 1px 2px #0002, 0 0 0 .5px #0002; transition: transform .16s ease-out; }
+.segments::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: calc(50% - 2px); border-radius: calc(var(--round) - 2px); background: var(--thumb); box-shadow: 0 1px 1px -.5px #0003; transition: transform .16s ease-out; }
 .segments:has(label:last-child :checked)::before { transform: translateX(100%); }
 .segments label, .week label, .look { position: relative; display: grid; }
 .segments input, .week input, .look input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.segments span { position: relative; display: grid; place-items: center; border-radius: calc(var(--round) - 2px); color: var(--quiet); pointer-events: none; }
-.segments :checked + span, .segments label:hover span { color: var(--text); }
+.segments span { position: relative; display: grid; place-items: center; border-radius: calc(var(--round) - 2px); color: var(--quiet); font-variation-settings: "GRAD" -150; pointer-events: none; }
+.segments label:hover span { color: var(--text); }
+.segments :checked + span { color: var(--text); font-variation-settings: "GRAD" 150; }
 
 .switch { appearance: none; position: relative; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 9px; background: var(--off); cursor: pointer; transition: background .16s; }
 .switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--back); transition: transform .16s ease-out; }
 .switch:checked { background: var(--link); }
 .switch:checked::before { transform: translateX(12px); }
 
-/* The chosen days of the week; neighbours flow into one strip, as a stretch of days does in a calendar. */
-.week { display: grid; grid-template-columns: repeat(7, 1fr); }
-.week span { display: grid; place-items: center; height: var(--high); border-radius: var(--round); color: var(--quiet); }
+/* The chosen days of the week; neighbours flow into one strip, as a stretch of days does in a calendar.
+   Grad does not change the width of a name, so nothing moves. */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); height: var(--high); padding: 2px; border-radius: var(--round); background: var(--soft); }
+.week span { display: grid; place-items: center; border-radius: calc(var(--round) - 2px); color: var(--quiet); font-variation-settings: "GRAD" -150; pointer-events: none; }
 .week label:hover span { color: var(--text); }
-.week :checked + span { background: var(--softer); color: var(--text); font-weight: 650; }
-.week label:has(:checked) + label :checked + span { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.week :checked + span { background: var(--thumb); color: var(--text); font-variation-settings: "GRAD" 150; box-shadow: 0 1px 1px -.5px #0003; }
+.week label:has(:checked) + label :checked + span { margin-left: -1px; padding-left: 1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .week label:has(:checked):has(+ label :checked) span { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 .looks { display: flex; gap: 4px; margin-right: calc((16px - var(--high)) / 2); }
@@ -78,7 +83,7 @@ h2 .quiet { margin: calc((20px - var(--high)) / 2) calc((16px - var(--high)) / 2
 .look:hover span { background: var(--soft); }
 .look :checked + span { box-shadow: inset 0 0 0 2px var(--link); background: none; }
 .tune { display: grid; }
-.tune .row > span { flex: 0 0 auto; min-width: 88px; }
+.tune .row > span { flex: 0 0 auto; min-width: 96px; }
 .tune .textual { justify-self: end; }
 input[type=range] { appearance: none; flex: 1; min-width: 0; height: var(--high); background: none; cursor: pointer; }
 input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: var(--off); }
@@ -125,12 +130,12 @@ input[type=number]::-webkit-inner-spin-button { display: none; }
 
 #bar { grid-area: 3 / 2; position: relative; padding: 0 var(--side) var(--side); background: var(--back); }
 #bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(transparent, var(--back)); pointer-events: none; }
-#download { width: 100%; height: calc(var(--high) + 4px); border-radius: var(--round); background: var(--text); color: var(--back); font-weight: 650; }
+#download { width: 100%; height: calc(var(--high) + 4px); border-radius: var(--round); background: var(--text); color: var(--back); font-variation-settings: "GRAD" 150; }
 #download:hover { opacity: .88; }
 
 #toast { position: fixed; z-index: 2; right: var(--side); bottom: calc(var(--high) + 36px); width: 280px; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 4px 12px; min-height: calc(var(--high) + 4px); border-radius: var(--round); background: var(--text); color: var(--back); overflow-wrap: anywhere; }
 #toast:empty { display: none; }
-#toast button { min-height: var(--high); font-weight: 650; text-decoration: underline; text-underline-offset: .25em; }
+#toast button { min-height: var(--high); font-variation-settings: "GRAD" 150; text-decoration: underline; text-underline-offset: .25em; }
 noscript { grid-area: 2 / 2; padding: var(--side); }
 
 @media (prefers-color-scheme: dark) { #menu { background: var(--soft); } #menu button:hover, #menu button:focus-visible { background: var(--softer); } }

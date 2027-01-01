@@ -1,6 +1,6 @@
 // Makes the public holidays for the year calendar: lab/year-calendar/holidays/<country>.json and countries.js.
 // Run it again to move the years on: node make-holidays.mjs
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Holidays from 'date-holidays';
 
@@ -36,6 +36,12 @@ for (const code of codes) {
   writeFileSync(join(folder, 'holidays', `${code}.json`), `${JSON.stringify(days)}\n`);
 }
 
+// The country of a time zone, for the first choice of holidays: the system's list of zones, and the old names some browsers still give.
+const zoneinfo = (file) => readFileSync(join('/usr/share/zoneinfo', file), 'utf8').split('\n');
+const country = new Map(zoneinfo('zone.tab').filter((line) => /^[A-Z]{2}\t/.test(line)).map((line) => { const [code, , zone] = line.split('\t'); return [zone, code]; }));
+for (const [, target, old] of zoneinfo('tzdata.zi').map((line) => /^L (\S+) (\S+\/\S+)$/.exec(line)).filter(Boolean)) if (!country.has(old) && country.has(target)) country.set(old, country.get(target));
+const zones = codes.map((code) => [code, [...country].filter(([, of]) => of === code).map(([zone]) => zone)]).filter(([, its]) => its.length);
+
 // Sorted here, because not every browser knows the Belarusian alphabet or the Belarusian names.
 const list = (lang) => codes.map((code) => [code, names[lang].of(code)]).sort((a, b) => a[1].localeCompare(b[1], lang));
 const text = (lang) => list(lang).map(([code, name]) => `    [${JSON.stringify(code)}, ${JSON.stringify(name)}],`).join('\n');
@@ -49,6 +55,9 @@ ${text('be')}
   en: [
 ${text('en')}
   ],
+};
+export const zones = {
+${zones.map(([code, its]) => `  ${code}: '${its.join(' ')}',`).join('\n')}
 };
 `);
 console.log(`${codes.length} countries, ${FIRST}–${LAST}`);

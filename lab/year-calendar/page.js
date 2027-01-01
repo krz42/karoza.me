@@ -1,8 +1,7 @@
 import {
-  BLACK, EVERY, GRADE, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, ink, isoDate, layout, moveWeekday, outline, pdf, styleOf, svg, toQuery, withYear, yearFor,
+  BLACK, EVERY, GRADE, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, withYear, yearFor,
 } from './calendar.js';
-import { countries, firstYear, lastYear } from './countries.js';
-import { words } from './glyphs.js';
+import { countries, firstYear, lastYear, zones } from './countries.js';
 
 const TEXT = {
   be: {
@@ -31,17 +30,19 @@ const TEXT = {
 const $ = (id) => document.getElementById(id);
 const wide = matchMedia('(min-width: 861px)');
 
-const language = (navigator.languages ?? [navigator.language]).map((tag) => tag.toLowerCase().split('-')[0]).find((tag) => tag in TEXT) ?? 'en';
+const languages = navigator.languages ?? [navigator.language];
+const language = languages.map((tag) => tag.toLowerCase().split('-')[0]).find((tag) => tag in TEXT) ?? 'en';
 const thisYear = () => Math.min(lastYear, Math.max(firstYear, yearFor(new Date())));
 const known = { firstYear, lastYear, codes: countries.en.map(([code]) => code) };
-const fromAddress = () => fromQuery(location.search, defaults(thisYear(), language), known);
+const home = homeCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, languages, zones, known.codes);
+const fromAddress = () => fromQuery(location.search, defaults(thisYear(), language, home), known);
 
 let state = fromAddress();
 let editing = ''; // the block whose style is being edited
 let sheet;
 const loaded = {}; // country: its holidays, or null when they did not load
 const t = () => TEXT[state.lang];
-const abroad = () => state.marks.flatMap(({ country }) => country ?? []);
+const abroad = () => state.blocks.flatMap(({ country }) => country ?? []);
 
 async function load(code) {
   if (loaded[code]) return;
@@ -80,11 +81,11 @@ const ICONS = { edit: 'M4 16v-3.2L13 3.8 16.2 7l-9 9zM11 5.8 14.2 9', remove: 'm
 // A day in this style, drawn as on the sheet and centred by its ink.
 function sample({ grade, black }) {
   const [left, bottom, right, top] = ink('12', grade);
-  const shapes = [...'12'].map((digit, i) => `<path transform="translate(${i * words[1][0]})" d="${outline(words[digit][1], grade).map(([command, ...p]) => command + p.join(' ')).join('')}"/>`).join('');
+  const shapes = typeset('12').places.map(([glyph, x]) => `<path transform="translate(${x})" d="${outline(glyph, grade).map(([command, ...p]) => command + p.join(' ')).join('')}"/>`).join('');
   return `<svg viewBox="-2048 -2048 4096 4096" aria-hidden="true"><g fill="currentColor" fill-opacity="${1 - gray({ black })}" transform="scale(1 -1) translate(${-(left + right) / 2} ${-(bottom + top) / 2})">${shapes}</g></svg>`;
 }
-const styleAt = (block) => (block < 2 ? state.looks[block] : state.marks[block - 2].style);
-const markAt = (block, next) => ({ marks: state.marks.map((mark, i) => (i === block - 2 ? { ...mark, ...next } : mark)) });
+const styleAt = (at) => state.blocks[at].style;
+const blockAt = (at, next) => ({ blocks: state.blocks.map((block, i) => (i === at ? { ...block, ...next } : block)) });
 const options = (items, chosen) => items.map(([value, name]) => `<option value="${value}"${value === chosen ? ' selected' : ''}>${name}</option>`).join('');
 
 const touched = (i) => state.styles[i].grade !== STYLES[i].grade || state.styles[i].black !== STYLES[i].black;
@@ -101,18 +102,12 @@ function styleRow(block, title) {
     <button type="button" class="quiet" data-edit="${block}" data-key="edit-${block}" aria-expanded="${open}" aria-label="${s.edit}" title="${s.edit}">${icon(ICONS.edit)}</button></div></div>
     ${open ? `<div class="tune" role="group" aria-label="${s.edit}">${slider('grade', GRADE, style.grade, s.weight)}${slider('clear', [100 - BLACK[1], 100 - BLACK[0]], 100 - style.black, s.clear)}<button type="button" class="textual" data-reset data-key="reset"${touched(chosen) ? '' : ' hidden'}>${s.reset}</button></div>` : ''}`;
 }
-function weekBlock(block) {
+function blockOf({ days, country, from, every }, block) {
   const s = t();
-  return `<section class="block" aria-label="${s.week}, ${block + 1}"><h2>${s.week}</h2>
-    <div class="week">${WEEK[state.lang].split(' ').map((name, day) => `<label><input type="checkbox" data-weekday="${day}" data-block="${block}" data-key="day-${block}-${day}" aria-label="${s.weekdays[day]}"${state.week[day] === block ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>
-    ${styleRow(block, `${s.week}, ${block + 1}`)}</section>`;
-}
-function markBlock({ country, from, every }, i) {
-  const s = t();
-  const block = i + 2;
-  const title = country ? s.holidays : every ? s.every : s.date;
+  const title = days ? s.week : country ? s.holidays : every ? s.every : s.date;
   const date = (label, limits) => `<input type="date" aria-label="${label}" data-date="${block}" data-key="first-${every ? 'from-' : ''}${block}" required value="${isoDate(from)}"${limits}>`;
-  const body = country ? `<label class="select"><select data-country="${block}" data-key="first-${block}" aria-label="${s.country}">${options(countries[state.lang], country)}</select>${icon(ICONS.down)}</label>
+  const body = days ? `<div class="week">${WEEK[state.lang].split(' ').map((name, day) => `<label><input type="checkbox" data-weekday="${day}" data-block="${block}" data-key="${day ? `day-${day}` : 'first'}-${block}" aria-label="${s.weekdays[day]}"${days.includes(day) ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>`
+    : country ? `<label class="select"><select data-country="${block}" data-key="first-${block}" aria-label="${s.country}">${options(countries[state.lang], country)}</select>${icon(ICONS.down)}</label>
       ${loaded[country] === null ? `<p class="error" role="alert">${s.failed} <button type="button" class="textual" data-again="${country}">${s.again}</button></p>` : ''}`
     : every ? `<label class="row"><span>${s.nth}</span><span class="nth"><input type="number" inputmode="numeric" data-every="${block}" data-key="first-${block}" aria-label="${s.every}" required min="${EVERY[0]}" max="${EVERY[1]}" value="${every}"><span data-ordinal="${block}">${s.ordinal(every)}</span></span></label><label class="row"><span>${s.from}</span>${date(s.from, '')}</label>`
       : date(s.date, ` min="${state.year}-01-01" max="${state.year}-12-31"`);
@@ -126,9 +121,9 @@ function controls() {
   <section class="block" aria-label="${s.format}"><h2>${s.format}</h2>
     <div class="segments" role="radiogroup" aria-label="${s.format}">${['horizontal', 'vertical'].map((format) => `<label><input type="radio" name="format" value="${format}" data-key="${format}"${state.format === format ? ' checked' : ''}><span>${s[format]}</span></label>`).join('')}</div>
     <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label></section>
-  ${weekBlock(0)}${weekBlock(1)}${state.marks.map(markBlock).join('')}
+  ${state.blocks.map(blockOf).join('')}
   <div class="add"><button type="button" class="soft" data-menu data-key="add" aria-expanded="false" aria-controls="menu">${icon(ICONS.add)}${s.add}</button>
-    <div id="menu" hidden>${['holidays', 'date', 'every'].map((kind) => `<button type="button" data-add="${kind}">${s[kind]}</button>`).join('')}</div></div>
+    <div id="menu" hidden>${['week', 'holidays', 'date', 'every'].map((kind) => `<button type="button" data-add="${kind}">${s[kind]}</button>`).join('')}</div></div>
   ${abroad().length ? `<p class="hint">${s.check} <a href="https://github.com/commenthol/date-holidays">date-holidays</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>` : ''}`;
 }
 
@@ -155,30 +150,35 @@ function render(focus) {
   if (focus) (target?.closest('.block') ?? target)?.scrollIntoView({ block: 'nearest' });
 }
 
-function addMark(mark) {
+function addBlock(block) {
   editing = '';
-  change({ marks: [...state.marks, mark] });
-  render(`first-${state.marks.length + 1}`);
+  change({ blocks: [...state.blocks, block] });
+  render(`first-${state.blocks.length - 1}`);
 }
-function removeMark(i) {
-  const before = state.marks;
+function removeBlock(i) {
+  const before = state.blocks;
   editing = '';
-  change({ marks: before.filter((_, at) => at !== i) });
+  change({ blocks: before.filter((_, at) => at !== i) });
   render('add');
-  toast(t().removed, () => { change({ marks: before }); render(`first-${i + 2}`); });
+  toast(t().removed, () => { change({ blocks: before }); render(`first-${i}`); });
 }
 // A new day gets a look that differs from the one it has, so it is seen at once.
-const addDay = (from) => addMark({ from, every: 0, style: styleOf(state, loaded, from) === 1 ? 0 : 1 });
+const addDay = (from) => addBlock({ from, every: 0, style: styleOf(state, loaded, from) === 1 ? 0 : 1 });
 const add = {
-  holidays: () => addMark({ country: ['PL', 'BY', ...known.codes].find((code) => !abroad().includes(code)) ?? 'PL', style: 1 }),
+  // The days that are in no block, in the first style that no other days of the week have.
+  week() {
+    const others = state.blocks.filter(({ days }) => days);
+    addBlock({ days: [0, 1, 2, 3, 4, 5, 6].filter((day) => !others.some(({ days }) => days.includes(day))), style: Math.max(0, STYLES.findIndex((_, i) => others.every(({ style }) => style !== i))) });
+  },
+  holidays: () => addBlock({ country: [home, ...known.codes].find((code) => code && !abroad().includes(code)) ?? known.codes[0], style: 1 }),
   date() {
     const now = new Date();
-    const taken = new Set(state.marks.map(({ from }) => from));
+    const taken = new Set(state.blocks.map(({ from }) => from));
     let number = now.getFullYear() === state.year ? dayNumber(state.year, now.getMonth(), now.getDate()) : dayNumber(state.year, 0, 1);
     while (taken.has(number) && isoDate(number + 1).startsWith(String(state.year))) number += 1;
     addDay(number);
   },
-  every: () => addMark({ from: dayNumber(state.year, 0, 1), every: 2, style: 2 }),
+  every: () => addBlock({ from: dayNumber(state.year, 0, 1), every: 2, style: 2 }),
 };
 function menu(open) {
   const button = document.querySelector('[data-menu]');
@@ -193,24 +193,25 @@ $('controls').addEventListener('change', ({ target }) => {
   if (name === 'format') change({ format: value });
   else if ('quarters' in dataset) change({ quarters: checked });
   else if (dataset.weekday) {
-    change(moveWeekday(state, Number(dataset.weekday)));
-    for (const box of document.querySelectorAll(`[data-weekday="${dataset.weekday}"]`)) box.checked = state.week[dataset.weekday] === Number(box.dataset.block);
+    const day = Number(dataset.weekday);
+    change(setWeekday(state, Number(dataset.block), day, checked));
+    for (const box of document.querySelectorAll(`[data-weekday="${day}"]`)) box.checked = state.blocks[box.dataset.block].days.includes(day);
   } else if (name.startsWith('look-')) {
     const block = Number(name.slice(5));
-    change(block < 2 ? { looks: state.looks.map((look, i) => (i === block ? Number(value) : look)) } : markAt(block, { style: Number(value) }));
+    change(blockAt(block, { style: Number(value) }));
     if (editing === String(block)) render();
   } else if ('year' in dataset) { change(withYear(state, Number(value))); render(); }
-  else if (dataset.country) { change(markAt(Number(dataset.country), { country: value })); render(); }
+  else if (dataset.country) { change(blockAt(Number(dataset.country), { country: value })); render(); }
   else if (dataset.date) {
     const block = Number(dataset.date);
-    if (target.checkValidity()) change(markAt(block, { from: Date.parse(value) / 864e5 }));
-    else target.value = isoDate(state.marks[block - 2].from);
-  } else if (dataset.every) target.value = state.marks[dataset.every - 2].every;
+    if (target.checkValidity()) change(blockAt(block, { from: Date.parse(value) / 864e5 }));
+    else target.value = isoDate(state.blocks[block].from);
+  } else if (dataset.every) target.value = state.blocks[dataset.every].every;
 });
 $('controls').addEventListener('input', ({ target }) => {
   const { tune, every } = target.dataset;
   if (every && target.checkValidity()) {
-    change(markAt(Number(every), { every: Number(target.value) }));
+    change(blockAt(Number(every), { every: Number(target.value) }));
     document.querySelector(`[data-ordinal="${every}"]`).textContent = t().ordinal(Number(target.value));
   }
   if (tune) restyle(tune === 'grade' ? { grade: Number(target.value) } : { black: 100 - target.value });
@@ -230,7 +231,7 @@ $('controls').addEventListener('click', ({ target }) => {
   else if (dataset.add) add[dataset.add]();
   else if (dataset.edit) { editing = editing === dataset.edit ? '' : dataset.edit; render(); if (editing) document.querySelector('.tune').scrollIntoView({ block: 'nearest' }); }
   else if ('reset' in dataset) { restyle(STYLES[styleAt(Number(editing))]); render('grade'); }
-  else if (dataset.remove) removeMark(dataset.remove - 2);
+  else if (dataset.remove) removeBlock(Number(dataset.remove));
   else if (dataset.again) { delete loaded[dataset.again]; change({}); load(dataset.again).then(() => render()); }
 });
 $('controls').addEventListener('submit', (event) => event.preventDefault());
@@ -257,8 +258,8 @@ $('sheet').addEventListener('pointerleave', () => ring()?.setAttribute('visibili
 $('sheet').addEventListener('click', (event) => {
   const item = under(event);
   if (!item) return;
-  const own = state.marks.findLastIndex(({ country, from, every }) => !country && !every && from === item.number);
-  if (own < 0) addDay(item.number); else removeMark(own);
+  const own = state.blocks.findLastIndex(({ from, every }) => !every && from === item.number);
+  if (own < 0) addDay(item.number); else removeBlock(own);
 });
 
 $('bar').addEventListener('click', async ({ target }) => {
