@@ -12,7 +12,7 @@
   const path = location.pathname;
   const tidy = path.toLowerCase().replace(/(\/index)?(\.html)?\/*$/, '') || '/';
   const better = tidy !== path ? tidy : path.replace(/\/[a-z]{2}$/, '');
-  if (better && better !== path) location.replace(better + location.hash);
+  if (better && better !== path) location.replace(better + location.search + location.hash);
   if (!(navigator.languages || [navigator.language]).map((tag) => tag.toLowerCase().split('-')[0]).find((lang) => lang === 'be' || lang === 'en')?.startsWith('be')) {
     document.documentElement.lang = 'en';
     document.title = 'No such page';

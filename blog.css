@@ -89,7 +89,7 @@ a.play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 
 .foot a { display: inline-flex; align-items: center; min-height: 44px; text-decoration-color: var(--line); }
 
 /* A list */
-.list h1 { font-size: clamp(48px, 13vw, 96px); line-height: .95; letter-spacing: -.045em; margin-bottom: 20px; }
+.list h1 { font-size: clamp(40px, 13vw, 96px); line-height: .95; letter-spacing: -.045em; margin-bottom: 20px; }
 .list .tags { margin: 0 0 8px; }
 .list .tags [aria-current] { font-weight: 700; text-decoration: none; }
 .list details { font: 500 15px/1.4 var(--sans); }

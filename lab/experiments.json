@@ -1,0 +1,14 @@
+[
+  {
+    "address": "year-calendar",
+    "published": "2027-01-02",
+    "be": {
+      "title": "Каляндар на год для друку",
+      "lead": "Увесь год на адным аркушы A2, каб адзначаць маркерам дні нараджэння, водпускі і памятныя даты. Са святамі, сваімі днямі і файлам для друкарні."
+    },
+    "en": {
+      "title": "Year calendar for print",
+      "lead": "A whole year on one A2 sheet, to mark birthdays, vacations and memorable dates with a marker. With public holidays, days of your own, and a file for a print shop."
+    }
+  }
+]

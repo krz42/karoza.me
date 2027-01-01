@@ -1,4 +1,4 @@
-// Made by make-glyphs.py (krz-home) from Roboto Flex 400, optical size 20. Do not edit.
+// The letters of the sheet: outlines of Roboto Flex 400, optical size 20, at three grades. Generated, do not edit.
 // Copyright 2017 The Roboto Flex Project Authors (https://github.com/googlefonts/roboto-flex), SIL Open Font License 1.1: /fonts/LICENSE.txt
 export const unitsPerEm = 2048;
 // [commands, points at Grad -200, at 0, at 150]; y goes up.

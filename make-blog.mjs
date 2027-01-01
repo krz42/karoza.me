@@ -1,4 +1,4 @@
-// Makes the blog from posts/: pages in blog/, smaller pictures in img/, the feed and the sitemap.
+// Makes the blog from posts/: pages in blog/, smaller pictures in img/, the feed; the list of the lab from lab/experiments.json; the sitemap.
 // posts/<address>/post.json holds dates, tags and covers, <language>.md the text; a first line "# …" is the title.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -226,7 +226,7 @@ const html = (slug, body, eager) => {
 // Pages
 
 const say = (langs) => `<script>{const h=document.documentElement,w=(navigator.languages||[navigator.language]).map(l=>l.toLowerCase().split('-')[0]);h.dataset.ui=h.lang=w.find(l=>l=='be'||l=='en')||'en';${langs.length > 1 ? `const l=w.find(l=>${JSON.stringify(langs)}.includes(l));if(l)h.dataset.text=l` : ''}}</script>`;
-const page = ({ path, title, about, image, langs = [], fixed, ui, head = '', switcher = '', body, type = 'website', canonical = path }) => `<!DOCTYPE html>
+const page = ({ path, title, about, image, langs = [], fixed, ui, head = '', switcher = '', body, foot = '', type = 'website', canonical = path }) => `<!DOCTYPE html>
 <html lang="${ui ?? 'be'}" data-ui="${ui ?? 'be'}"${langs.length ? ` data-text="${fixed ?? langs[0]}"` : ''}>
 <head>
 <meta charset="utf-8">
@@ -247,12 +247,14 @@ ${head}${ui ? '' : say(fixed ? [] : langs)}
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog*"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
-<header class="top"><nav><a href="/">${both('Алесь Кароза', 'Aleś Karoza')}</a><a href="/blog">${both('Блог', 'Blog')}</a></nav>${switcher}</header>
+<header class="top"><nav><a href="/">${both('Алесь Кароза', 'Aleś Karoza')}</a><a href="/blog">${both('Блог', 'Blog')}</a><a href="/lab">${both('Лабараторыя', 'Lab')}</a></nav>${switcher}</header>
 ${body}
-<footer class="foot"><a href="/blog">${both('Усе допісы', 'All posts')}</a><a href="/blog/feed.xml">RSS</a></footer>
+<footer class="foot">${foot}</footer>
 </body>
 </html>
 `;
+
+const blogFoot = `<a href="/blog">${both('Усе допісы', 'All posts')}</a><a href="/blog/feed.xml">RSS</a>`;
 
 const time = (iso, year) => `<time datetime="${iso}">${both(day(iso, 'be', year), day(iso, 'en', year))}</time>`;
 /** A translated text says so. */
@@ -316,7 +318,7 @@ for (const post of posts) {
     pages.set(path, page({
       path, langs, fixed, type: 'article', title: main.name, about: main.lead, image: main.cover && `posts/${slug}/${main.cover}`,
       head: `${alternate}<meta property="article:published_time" content="${main.published}">\n${hide}<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n`,
-      switcher, body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${await after(fixed)}</main>`,
+      switcher, body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${await after(fixed)}</main>`, foot: blogFoot,
     }));
   };
   await make();
@@ -355,13 +357,27 @@ const list = async (path, be, en, shown, current) => {
     pages.set(path + (ui ? `/${ui}` : ''), page({
       path: path + (ui ? `/${ui}` : ''), ui, canonical: path, title: path === '/blog' ? (ui === 'en' ? 'Aleś Karoza’s blog' : 'Блог Алеся Карозы') : `${be} · Алесь Кароза`,
       image: cover && `posts/${cover.slug}/${cover.first.cover}`,
-      body: `<main class="list"><h1>${both(esc(be), esc(en))}</h1>${nav}\n${rows.join('\n')}</main>`,
+      body: `<main class="list"><h1>${both(esc(be), esc(en))}</h1>${nav}\n${rows.join('\n')}</main>`, foot: blogFoot,
     }));
   }
 };
 await list('/blog', 'Блог', 'Blog', posts, '');
 for (const [tag, { be, en }] of Object.entries(tags)) if (count(tag)) await list(`/blog/${tag}`, be, en, posts.filter((post) => post.tags.includes(tag)), `/${tag}`);
 for (const year of years) await list(`/blog/${year}`, year, year, posts.filter((post) => post.published.startsWith(year)), `/${year}`);
+
+// The lab: every experiment is a page of its own, lab/<address>.html, with its picture in lab/<address>/cover.webp
+
+const experiments = JSON.parse(read('lab/experiments.json'));
+const experiment = async ({ address, published, be, en }, i) => {
+  const file = `lab/${address}/cover.webp`;
+  for (const need of [`lab/${address}.html`, file]) if (!existsSync(at(need))) fail(`lab/experiments.json: ${need} is missing`);
+  const words = (lang, { title, lead }) => `<div class="${lang}" lang="${lang}"><h3><a href="/lab/${address}">${nice(esc(title))}</a></h3><p>${nice(esc(lead))}</p></div>`;
+  return `<article class="item big">${img({ file, ...await size(file) }, { eager: !i })}<div>${words('be', be)}${words('en', en)}<footer>${time(published)}</footer></div></article>`;
+};
+pages.set('/lab', page({
+  path: '/lab', title: 'Лабараторыя · Алесь Кароза', image: `lab/${experiments[0].address}/cover.webp`,
+  body: `<main class="list"><h1>${both('Лабараторыя', 'Lab')}</h1>\n${(await Promise.all(experiments.map(experiment))).join('\n')}</main>`,
+}));
 
 // Links from post to post have to lead somewhere
 
@@ -385,7 +401,7 @@ ${feed.join('\n')}
 `);
 write('sitemap.xml', `<?xml version="1.0" encoding="utf-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', ...[...pages.keys()].filter((path) => !/^\/blog\/(be|en)$/.test(path))].map((path) => `<url><loc>${site}${path}</loc></url>`).join('\n')}
+${['/', ...[...pages.keys()].filter((path) => !/^\/blog\/(be|en)$/.test(path)), ...experiments.map(({ address }) => `/lab/${address}`)].map((path) => `<url><loc>${site}${path}</loc></url>`).join('\n')}
 </urlset>
 `);
 for (const slug of existsSync(at('img')) ? readdirSync(at('img')) : []) {
