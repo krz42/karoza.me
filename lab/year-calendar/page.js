@@ -12,7 +12,7 @@ const TEXT = {
     style: 'Стыль', styles: ['тонкі', 'тлусты', 'тонкі паўпразрысты', 'тлусты паўпразрысты'], edit: 'Змяніць стыль', weight: 'Таўшчыня', clear: 'Празрыстасць', reset: 'Скінуць',
     country: 'Краіна', nth: 'Кожны', ordinal: (n) => `-${n % 10 === 2 || n % 10 === 3 ? (n % 100 === 12 || n % 100 === 13 ? 'ы' : 'і') : 'ы'} дзень`, from: 'Пачынаючы з',
     add: 'Дадаць', remove: 'Прыбраць', removed: 'Прыбрана', undo: 'Вярнуць',
-    failed: 'Святы не загрузіліся.', again: 'Паспрабаваць яшчэ раз', check: 'Святы могуць змяніцца: перад друкам правер важныя для цябе. Дадзеныя:',
+    failed: 'Святы не загрузіліся.', again: 'Паспрабаваць яшчэ раз', check: 'Правер даты. Крыніца:',
     download: 'Спампаваць PDF', downloading: 'PDF спампоўваецца',
   },
   pl: {
@@ -23,7 +23,7 @@ const TEXT = {
     style: 'Styl', styles: ['cienki', 'gruby', 'cienki półprzezroczysty', 'gruby półprzezroczysty'], edit: 'Zmień styl', weight: 'Grubość', clear: 'Przezroczystość', reset: 'Przywróć',
     country: 'Kraj', nth: 'Co', ordinal: () => 'dni', from: 'Począwszy od',
     add: 'Dodaj', remove: 'Usuń', removed: 'Usunięto', undo: 'Cofnij',
-    failed: 'Nie udało się wczytać świąt.', again: 'Spróbuj ponownie', check: 'Święta mogą się zmienić: przed drukiem sprawdź te, które są dla ciebie ważne. Dane:',
+    failed: 'Nie udało się wczytać świąt.', again: 'Spróbuj ponownie', check: 'Sprawdź daty. Źródło:',
     download: 'Pobierz PDF', downloading: 'Pobieranie PDF',
   },
   en: {
@@ -34,7 +34,7 @@ const TEXT = {
     style: 'Style', styles: ['thin', 'bold', 'thin, half-transparent', 'bold, half-transparent'], edit: 'Edit the style', weight: 'Weight', clear: 'Transparency', reset: 'Reset',
     country: 'Country', nth: 'Every', ordinal: (n) => `${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'} day`, from: 'Starting from',
     add: 'Add', remove: 'Remove', removed: 'Removed', undo: 'Undo',
-    failed: 'The holidays did not load.', again: 'Try again', check: 'Holidays can change: check the ones that matter to you before printing. Data:',
+    failed: 'The holidays did not load.', again: 'Try again', check: 'Check dates. Data:',
     download: 'Download PDF', downloading: 'Downloading the PDF',
   },
   uk: {
@@ -45,7 +45,7 @@ const TEXT = {
     style: 'Стиль', styles: ['тонкий', 'жирний', 'тонкий напівпрозорий', 'жирний напівпрозорий'], edit: 'Змінити стиль', weight: 'Товщина', clear: 'Прозорість', reset: 'Скинути',
     country: 'Країна', nth: 'Кожен', ordinal: () => '-й день', from: 'Починаючи з',
     add: 'Додати', remove: 'Прибрати', removed: 'Прибрано', undo: 'Повернути',
-    failed: 'Свята не завантажилися.', again: 'Спробувати ще раз', check: 'Свята можуть змінитися: перед друком перевір важливі для тебе. Дані:',
+    failed: 'Свята не завантажилися.', again: 'Спробувати ще раз', check: 'Перевір дати. Дані:',
     download: 'Завантажити PDF', downloading: 'PDF завантажується',
   },
 };
@@ -131,7 +131,8 @@ function blockOf({ days, country, from, every }, block) {
   const date = (label, limits) => `<input type="date" aria-label="${label}" data-date="${block}" data-key="first-${every ? 'from-' : ''}${block}" required value="${isoDate(from)}"${limits}>`;
   const body = days ? `<div class="week">${WEEK[state.lang].split(' ').map((name, day) => `<label><input type="checkbox" data-weekday="${day}" data-block="${block}" data-key="${day ? `day-${day}` : 'first'}-${block}" aria-label="${s.weekdays[day]}"${days.includes(day) ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>`
     : country ? `<label class="select"><select data-country="${block}" data-key="first-${block}" aria-label="${s.country}">${options(countries[state.lang], country)}</select>${icon(ICONS.down)}</label>
-      ${loaded[country] === null ? `<p class="error" role="alert">${s.failed} <button type="button" class="textual" data-again="${country}">${s.again}</button></p>` : ''}`
+      ${loaded[country] === null ? `<p class="error" role="alert">${s.failed} <button type="button" class="textual" data-again="${country}">${s.again}</button></p>` : ''}
+      ${block === state.blocks.findIndex((other) => other.country) ? `<p class="hint">${s.check} <a href="https://github.com/commenthol/date-holidays">date-holidays</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>` : ''}`
     : every ? `<label class="row"><span>${s.nth}</span><span class="nth"><input type="number" inputmode="numeric" data-every="${block}" data-key="first-${block}" aria-label="${s.every}" required min="${EVERY[0]}" max="${EVERY[1]}" value="${every}"><span data-ordinal="${block}">${s.ordinal(every)}</span></span></label><label class="row"><span>${s.from}</span>${date(s.from, '')}</label>`
       : date(s.date, ` min="${state.year}-01-01" max="${state.year}-12-31"`);
   return `<section class="block" aria-label="${title}"><h2>${title}<button type="button" class="quiet" data-remove="${block}" aria-label="${s.remove}: ${title}" title="${s.remove}">${icon(ICONS.remove)}</button></h2>${body}${styleRow(block, title)}</section>`;
@@ -146,8 +147,7 @@ function controls() {
     <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label></section>
   ${state.blocks.map(blockOf).join('')}
   <div class="add"><button type="button" class="soft" data-menu data-key="add" aria-expanded="false" aria-controls="menu">${icon(ICONS.add)}${s.add}</button>
-    <div id="menu" hidden>${['week', 'holidays', 'date', 'every'].map((kind) => `<button type="button" data-add="${kind}">${s[kind]}</button>`).join('')}</div></div>
-  ${abroad().length ? `<p class="hint">${s.check} <a href="https://github.com/commenthol/date-holidays">date-holidays</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>` : ''}`;
+    <div id="menu" hidden>${['week', 'holidays', 'date', 'every'].map((kind) => `<button type="button" data-add="${kind}">${s[kind]}</button>`).join('')}</div></div>`;
 }
 
 // The sheet. While holidays are on their way it stays as it was.
