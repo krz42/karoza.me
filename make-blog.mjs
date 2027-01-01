@@ -262,14 +262,12 @@ const tagLinks = (list) => list.map((tag) => `<li><a href="/blog/${tag}">${both(
 const pages = new Map();
 const article = (post, text, i, alone) => {
   const { slug } = post;
-  const inText = /!\[/.test(text.body);
-  const top = text.cover && !inText ? figure(slug, { href: text.cover, text: '' }, null, alone || !i) : '';
   const short = !text.title && text.body.replace(/!\[.*/g, '').length < 500;
   const title = text.title
     ? `<h1${text.title.length > 48 ? ' class="long"' : ''}>${nice(esc(text.title))}</h1>`
     : `<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">${esc(text.name)}</h1>`;
   return `<article class="post in-${text.lang}${short ? ' short' : ''}"><p class="when">${when(text)}${text.translated ? translation(text.translated) : ''}</p><div lang="${text.lang}">${title}
-<div class="text">${top}${html(slug, text.body, alone || !i).trim()}</div></div></article>`;
+<div class="text">${html(slug, text.body, alone || !i).trim()}</div></div></article>`;
 };
 
 for (const post of posts) {
@@ -370,8 +368,7 @@ for (const [path, text] of pages) {
 const absolute = (text) => text.replace(/(src|href|poster)="\//g, `$1="${site}/`).replace(/ (srcset|sizes|style|loading|decoding|fetchpriority)="[^"]*"/g, '');
 const feed = posts.slice(0, 20).map((post) => {
   const { first, slug } = post;
-  const top = first.cover && !/!\[/.test(first.body) ? figure(slug, { href: first.cover, text: '' }) : '';
-  return `<item><title>${esc(first.name)}</title><link>${site}/blog/${slug}</link><guid>${site}/blog/${slug}</guid><pubDate>${new Date(first.published).toUTCString()}</pubDate><description>${esc(absolute(top + html(slug, first.body)))}</description></item>`;
+  return `<item><title>${esc(first.name)}</title><link>${site}/blog/${slug}</link><guid>${site}/blog/${slug}</guid><pubDate>${new Date(first.published).toUTCString()}</pubDate><description>${esc(absolute(html(slug, first.body)))}</description></item>`;
 });
 rmSync(at('blog'), { recursive: true, force: true });
 for (const [path, text] of pages) write(`${path.slice(1)}.html`, text);
