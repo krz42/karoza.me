@@ -16,75 +16,76 @@ export const yearFor = (date) => date.getFullYear() + (date.getMonth() >= 9 ? 1 
 // A style is a grade of the type and a share of black. 54% of black on white has the contrast 4.6 : 1, the least that WCAG AA takes.
 export const GRADE = [-200, 150];
 export const BLACK = [54, 100];
-export const MAX_STYLES = 4;
-const LIGHT = { grade: -188, black: 100 };
-const HEAVY = { grade: 150, black: 100 };
-// The next styles a visitor adds start from these.
-export const nextStyles = [{ grade: -200, black: 54 }, { grade: 150, black: 54 }];
+export const EVERY = [2, 366]; // every Nth day
+// Four styles: thin, bold, and the same two lighter. Each can be changed, and then it changes wherever it is used.
+export const STYLES = [{ grade: -188, black: 100 }, { grade: 150, black: 100 }, { grade: -200, black: 54 }, { grade: 150, black: 54 }];
 
+// The calendar is blocks of "these days look so". The first two share the days of the week: week[day] says in which of them
+// the day is, looks[block] how that block looks. After them come marks, in any number and order:
+// the holidays of a country { country }, one day { from, every: 0 }, or every Nth day { from, every }.
 export const defaults = (year, lang) => ({
-  format: 'horizontal', lang, year, styles: [LIGHT, HEAVY], weekdays: 0, weekends: 1, holidays: 1, country: 'PL', days: [],
+  format: 'horizontal', lang, year, quarters: true, styles: STYLES, week: [0, 0, 0, 0, 0, 1, 1], looks: [0, 1], marks: [{ country: 'PL', style: 1 }],
 });
-const ROWS = ['weekdays', 'weekends', 'holidays'];
+export const moveWeekday = (state, day) => ({ ...state, week: state.week.map((block, i) => (i === day ? 1 - block : block)) });
+// A birthday stays on its date; a pattern goes on by itself.
+export const withYear = (state, year) => ({
+  ...state, year,
+  marks: state.marks.map((mark) => {
+    if (mark.country || mark.every) return mark;
+    const [, month, day] = isoDate(mark.from).split('-').map(Number);
+    return { ...mark, from: Math.min(dayNumber(year, month - 1, day), dayNumber(year, month, 0)) };
+  }),
+});
 
-// The address. Every value is readable: ?format=vertical&country=PL&days=2027-02-14.1_2027-01-08.1.14
+// The address. Every value is readable: ?format=vertical&week=12345.1_67.2&marks=PL.2_2027-02-14.1_2027-01-08.1.14
 export function toQuery(state) {
-  const query = new URLSearchParams({ format: state.format, lang: state.lang, year: state.year });
-  for (const row of ROWS) query.set(row, state[row] + 1);
-  query.set('country', state.country || 'none');
-  if (state.styles.length > 2) query.set('styles', state.styles.slice(2).map(({ grade, black }) => `${grade}.${black}`).join('_'));
-  if (state.days.length) query.set('days', state.days.map(({ from, every, style }) => `${isoDate(from)}.${style + 1}${every ? `.${every}` : ''}`).join('_'));
-  return `?${query}`;
+  const block = (at) => `${state.week.map((own, day) => (own === at ? day + 1 : '')).join('')}.${state.looks[at] + 1}`;
+  const mark = ({ country, from, every, style }) => `${country ?? isoDate(from)}.${style + 1}${every ? `.${every}` : ''}`;
+  return `?${new URLSearchParams({
+    format: state.format, lang: state.lang, year: state.year, quarters: Number(state.quarters), week: `${block(0)}_${block(1)}`,
+    marks: state.marks.map(mark).join('_') || 'none', styles: state.styles.map(({ grade, black }) => `${grade}.${black}`).join('_'),
+  })}`;
 }
 
 // An address comes from anywhere: what is not understood stays as it is by default.
 export function fromQuery(text, base, known) {
   const query = new URLSearchParams(text);
+  const get = (name) => query.get(name) ?? '';
   const state = { ...base };
-  const pick = (name, allowed) => { if (allowed.includes(query.get(name))) state[name] = query.get(name); };
-  pick('format', ['horizontal', 'vertical']);
-  pick('lang', ['be', 'en']);
-  const year = Number(query.get('year'));
+  for (const [name, allowed] of [['format', ['horizontal', 'vertical']], ['lang', ['be', 'en']]]) if (allowed.includes(get(name))) state[name] = get(name);
+  const year = Number(get('year'));
   if (Number.isInteger(year) && year >= known.firstYear && year <= known.lastYear) state.year = year;
-  const country = query.get('country');
-  if (country === 'none') state.country = '';
-  else if (known.codes.includes(country)) state.country = country;
+  if (/^[01]$/.test(get('quarters'))) state.quarters = get('quarters') === '1';
+  const [, one, oneLook, two, twoLook] = /^([1-7]*)\.([1-4])_([1-7]*)\.([1-4])$/.exec(get('week')) ?? [];
+  if (oneLook && [...one + two].sort().join('') === '1234567') {
+    state.week = base.week.map((_, day) => Number(two.includes(day + 1)));
+    state.looks = [oneLook - 1, twoLook - 1];
+  }
   const within = (value, [low, high]) => Math.min(high, Math.max(low, Number(value)));
-  const added = [...(query.get('styles') ?? '').matchAll(/(?:^|_)(-?\d{1,3})\.(\d{1,3})(?=_|$)/g)].slice(0, MAX_STYLES - 2)
-    .map(([, grade, black]) => ({ grade: within(grade, GRADE), black: within(black, BLACK) }));
-  state.styles = [LIGHT, HEAVY, ...added];
-  const style = (value) => (/^[1-4]$/.test(value ?? '') && value <= state.styles.length ? value - 1 : null);
-  for (const row of ROWS) state[row] = style(query.get(row)) ?? state[row];
-  state.days = (query.get('days') ?? '').split('_').slice(0, 366).flatMap((item) => {
-    const [, date, look, every] = /^(\d{4}-\d\d-\d\d)\.([1-4])(?:\.(\d{1,3}))?$/.exec(item) ?? [];
-    const from = date && fromIso(date);
-    if (!from || style(look) === null || (every && (every < 2 || every > 366))) return [];
-    return [{ from, every: Number(every ?? 0), style: style(look) }];
+  const styles = get('styles').split('_').map((item) => /^(-?\d{1,3})\.(\d{1,3})$/.exec(item));
+  if (styles.length === STYLES.length && styles.every(Boolean)) state.styles = styles.map(([, grade, black]) => ({ grade: within(grade, GRADE), black: within(black, BLACK) }));
+  const marks = get('marks').split('_').slice(0, 366).flatMap((item) => {
+    const [, what, look, every = 0] = /^([A-Z]{2}|\d{4}-\d\d-\d\d)\.([1-4])(?:\.(\d{1,3}))?$/.exec(item) ?? [];
+    const style = look - 1;
+    if (known.codes.includes(what)) return [{ country: what, style }];
+    const from = what && fromIso(what);
+    return !from || (every && (every < EVERY[0] || every > EVERY[1])) ? [] : [{ from, every: Number(every), style }];
   });
+  if (marks.length || get('marks') === 'none') state.marks = marks;
   return state;
 }
 
-// A day of one's own wins over a holiday, a holiday over the weekend; of two such days the later in the list wins.
-export function ordinaryStyle(state, holidays, number) {
-  if (holidays?.[state.year]?.includes(isoDate(number).slice(5))) return state.holidays;
-  return weekday(number) > 4 ? state.weekends : state.weekdays;
-}
+// Of two blocks with the same day the lower one wins. holidays: { country: { year: ['01-06', …] } }
 export function styleOf(state, holidays, number) {
-  const own = state.days.findLast(({ from, every }) => (every ? number >= from && (number - from) % every === 0 : number === from));
-  return own ? own.style : ordinaryStyle(state, holidays, number);
-}
-export function deleteStyle(state, index) {
-  const other = (style, instead) => (style === index ? instead : style - (style > index));
-  return {
-    ...state,
-    styles: state.styles.filter((_, i) => i !== index),
-    weekdays: other(state.weekdays, 0), weekends: other(state.weekends, 1), holidays: other(state.holidays, 1),
-    days: state.days.map((day) => ({ ...day, style: other(day.style, 1) })),
-  };
+  const date = isoDate(number).slice(5);
+  const mark = state.marks.findLast(({ country, from, every }) => (country
+    ? holidays[country]?.[state.year]?.includes(date)
+    : every ? number >= from && (number - from) % every === 0 : number === from));
+  return mark ? mark.style : state.looks[state.week[weekday(number)]];
 }
 
 const MONTHS = { be: 'Сту Лют Сак Кра Тра Чэр Ліп Жні Вер Кас Ліс Сне', en: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec' };
-const WEEK = { be: 'Пн Аў Ср Чц Пт Сб Нд', en: 'Mo Tu We Th Fr Sa Su' };
+export const WEEK = { be: 'Пн Аў Ср Чц Пт Сб Нд', en: 'Mo Tu We Th Fr Sa Su' };
 const PT = 25.4 / 72;
 const CAP = 0.711; // the height of a digit, in the size of the type
 const DIGIT = words[0][0] / unitsPerEm;
@@ -99,7 +100,7 @@ export function layout(state, holidays) {
   const size = points * PT;
   const cap = CAP * size;
   const digit = DIGIT * size;
-  const quarter = 8; // what stands between quarters besides the step
+  const quarter = state.quarters ? 8 : 0; // what stands between quarters besides the step
   const months = MONTHS[lang].split(' ');
   const texts = [];
   const put = (text, x, y, style, more) => texts.push({ text: String(text), x, y, style, ...more });
@@ -117,9 +118,9 @@ export function layout(state, holidays) {
     const gap = (width - 2 * side - names - 53 * digit) / 30.5;
     const left = (day) => side + names + gap / 2 + (day - 1) * (digit + gap) + Math.max(0, day - 10) * digit;
     const foot = (month) => top + cap + (month + 1) * step + (Math.floor(month / 3) + 1) * quarter;
-    put(year, side, top + cap, state.weekdays);
+    put(year, side, top + cap, state.looks[0]);
     months.forEach((name, month) => {
-      put(name, side, foot(month), state.weekdays);
+      put(name, side, foot(month), state.looks[0]);
       days(month, (day) => [left(day), foot(month)]);
     });
     cell = { width: 2 * digit + gap, height: step };
@@ -132,10 +133,10 @@ export function layout(state, holidays) {
     const right = (month) => side + 4 * digit + (month + 1) * column + (Math.floor(month / 3) + 1) * quarter;
     const foot = (row) => top + 2 * cap + under + row * step;
     const end = { end: true };
-    put(year, side + 4 * digit, top + cap, state.weekdays, end);
-    for (let row = 0; row < rows; row += 1) put(WEEK[lang].split(' ')[row % 7], side + 4 * digit, foot(row), row % 7 > 4 ? state.weekends : state.weekdays, end);
+    put(year, side + 4 * digit, top + cap, state.looks[0], end);
+    for (let row = 0; row < rows; row += 1) put(WEEK[lang].split(' ')[row % 7], side + 4 * digit, foot(row), state.looks[state.week[row % 7]], end);
     months.forEach((name, month) => {
-      put(name, right(month), top + cap, state.weekdays, end);
+      put(name, right(month), top + cap, state.looks[0], end);
       days(month, (day) => [right(month), foot(first[month] + day - 1)]);
     });
     cell = { width: column, height: step };
@@ -165,6 +166,22 @@ export function outline(glyph, grade) {
   let i = 0;
   const point = () => { const value = Math.round((from[i] + (to[i] - from[i]) * share) * 10) / 10; i += 1; return value; };
   return [...commands].map((command) => [command, ...Array.from({ length: { M: 2, L: 2, Q: 4, Z: 0 }[command] }, point)]);
+}
+// What is really drawn of a number, [left, bottom, right, top]: a digit does not stand in the middle of its own width.
+export function ink(text, grade) {
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  let shift = 0;
+  for (const character of text) {
+    const [advance, glyph] = words[character];
+    let last;
+    for (const [, ...p] of outline(glyph, grade)) {
+      const at = p.length === 4 ? [0.25, 0.5, 0.75, 1].map((k) => [0, 1].map((i) => (1 - k) ** 2 * last[i] + 2 * k * (1 - k) * p[i] + k * k * p[i + 2])) : p.length ? [p] : [];
+      for (const [x, y] of at) { box[0] = Math.min(box[0], shift + x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], shift + x); box[3] = Math.max(box[3], y); }
+      if (p.length) last = p.slice(-2);
+    }
+    shift += advance;
+  }
+  return box;
 }
 export const gray = ({ black }) => Math.round((1 - black / 100) * 1000) / 1000;
 
