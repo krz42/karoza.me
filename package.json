@@ -9,6 +9,7 @@
     "build": "node make-blog.mjs && node make-links.mjs"
   },
   "dependencies": {
+    "date-holidays": "^3.40.1",
     "marked": "^18.4.5",
     "sharp": "^0.35.6"
   }

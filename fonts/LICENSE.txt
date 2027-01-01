@@ -4,6 +4,9 @@ Copyright (c) 2016-2018 The Inter Project Authors (me@rsms.me)
 Literata: literata*.woff2 (subsets)
 Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)
 
+Roboto Flex: the outlines in ../lab/year-calendar/glyphs.js (a few letters and digits)
+Copyright 2017 The Roboto Flex Project Authors (https://github.com/googlefonts/roboto-flex)
+
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
