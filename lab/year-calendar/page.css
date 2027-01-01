@@ -10,7 +10,7 @@
   --high: 32px; --size: 14px; --side: 20px; --gap: 8px; --between: 28px; --round: 7px;
 }
 @media (prefers-color-scheme: dark) { :root { --back: #161616; --text: #ededed; --quiet: #a0a0a0; --soft: #232323; --softer: #323232; --thumb: #454545; --desk: #0c0c0c; --link: #8ab4f8; --off: #777; } }
-@media (max-width: 860px), (pointer: coarse) { :root { --high: 44px; --size: 16px; --gap: 8px; --between: 36px; --round: 10px; } }
+@media (max-width: 860px), (pointer: coarse) { :root { --high: 44px; --size: 16px; --between: 36px; --round: 10px; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
@@ -24,12 +24,12 @@ button { padding: 0; border: 0; background: none; cursor: pointer; }
 label, select { cursor: pointer; }
 .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible, .segments :focus-visible + span, .week :focus-visible + span, .look :focus-visible + span, .year:focus-within:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: 1px; }
-/* A control made anew after a press gets its focus back; the ring is for who came to it by the keyboard. */
 #sheet:focus { outline: none; }
 #stage:has(#sheet:focus-visible) { box-shadow: inset 0 0 0 2px var(--link); }
 #said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .pointer #stage { box-shadow: none !important; }
 input[type=date]:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+/* A control made anew after a press gets its focus back, but the ring is only for the keyboard: page.js sets .pointer on a press. */
 .pointer :is(button, span, select, .year) { outline: none !important; }
 
 #top { position: relative; grid-area: 1 / 2; display: flex; justify-content: space-between; align-items: center; padding: 12px var(--side) 4px; color: var(--quiet); }
@@ -47,7 +47,7 @@ input[type=date]:focus-within { outline: 2px solid var(--link); outline-offset: 
 #sheet.over { cursor: pointer; }
 #sheet .ring { fill: none; stroke: #0b57d0; stroke-width: .8; }
 
-#controls { grid-area: 2 / 2; overflow-y: auto; scrollbar-width: thin; padding: 12px var(--side) 32px; }
+#controls { grid-area: 2 / 2; overflow-y: auto; scrollbar-width: thin; padding: 12px var(--side) calc(var(--high) + 32px); }
 h1 { margin: 0 0 12px; font-size: 24px; font-weight: 400; font-variation-settings: "GRAD" 150; line-height: 28px; letter-spacing: -.01em; white-space: nowrap; }
 .why { margin: 0 0 var(--between); color: var(--quiet); text-wrap: pretty; }
 .year { position: relative; display: inline-block; border-radius: 4px; }
@@ -159,7 +159,7 @@ noscript { grid-area: 2 / 2; padding: var(--side); }
   #top { grid-area: 1 / 1; padding: 4px 20px; }
   #top::after { display: none; }
   #stage { grid-area: 2 / 1; position: sticky; top: 0; z-index: 1; height: 40svh; padding: 16px; }
-  #controls { grid-area: 3 / 1; overflow: visible; padding: 24px 20px 40px; width: 100%; max-width: 440px; margin: 0 auto; }
+  #controls { grid-area: 3 / 1; overflow: visible; padding: 24px 20px calc(var(--high) + 40px); width: 100%; max-width: 440px; margin: 0 auto; }
   #bar { grid-area: 4 / 1; position: sticky; bottom: 0; z-index: 1; width: 100%; max-width: 440px; margin: 0 auto; padding: 0 20px max(12px, env(safe-area-inset-bottom)); }
   #toast { left: 20px; right: 20px; width: auto; max-width: 400px; margin: 0 auto; bottom: 76px; }
   noscript { grid-area: 3 / 1; }

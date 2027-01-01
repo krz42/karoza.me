@@ -1,11 +1,11 @@
 import {
-  BLACK, EVERY, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekday, withYear, yearFor,
+  BLACK, EVERY, FORMATS, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekday, withYear, yearFor,
 } from './calendar.js';
 import { countries, firstYear, lastYear, zones } from './countries.js';
 
 const TEXT = {
   be: {
-    home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
+    name: 'Беларуская', home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
     why: 'Надрукуй каляндар у бліжэйшай друкарні і адзначай на ім маркерам дні нараджэння, водпускі і памятныя даты, запісвай усё важнае. Калі год скончыцца, застанецца ўспамін, не горшы за фотаальбом.',
     format: 'Фармат', vertical: 'Вертыкальны', horizontal: 'Гарызантальны', quarters: 'Водступ паміж кварталамі',
     week: 'Дні тыдня', holidays: 'Святочныя дні', date: 'Дакладны дзень', every: 'Кожны … дзень',
@@ -19,7 +19,7 @@ const TEXT = {
     keys: 'Стрэлкі выбіраюць дзень, Enter вылучае яго, плюс і мінус мяняюць маштаб, 0 паказвае ўвесь аркуш',
   },
   pl: {
-    home: 'Aleś Karoza', title: (year) => `Kalendarz na ${year} rok`, page: 'Kalendarz na rok do druku', year: 'Rok',
+    name: 'Polski', home: 'Aleś Karoza', title: (year) => `Kalendarz na ${year} rok`, page: 'Kalendarz roczny do druku', year: 'Rok',
     why: 'Wydrukuj kalendarz w najbliższej drukarni i zaznaczaj na nim markerem urodziny, urlopy i pamiętne daty, zapisuj wszystko, co ważne. Gdy rok się skończy, zostanie pamiątka nie gorsza niż album ze zdjęciami.',
     format: 'Format', vertical: 'Pionowy', horizontal: 'Poziomy', quarters: 'Odstęp między kwartałami',
     week: 'Dni tygodnia', holidays: 'Święta', date: 'Konkretny dzień', every: 'Co … dni',
@@ -33,7 +33,7 @@ const TEXT = {
     keys: 'Strzałki wybierają dzień, Enter go wyróżnia, plus i minus zmieniają powiększenie, 0 pokazuje cały arkusz',
   },
   en: {
-    home: 'Aleś Karoza', title: (year) => `Calendar for ${year}`, page: 'Year calendar for print', year: 'Year',
+    name: 'English', home: 'Aleś Karoza', title: (year) => `Calendar for ${year}`, page: 'Year calendar for print', year: 'Year',
     why: 'Print the calendar at the nearest print shop, mark birthdays, vacations and memorable dates on it with a marker, and write down what matters. When the year is over, you have a keepsake as good as a photo album.',
     format: 'Format', vertical: 'Vertical', horizontal: 'Horizontal', quarters: 'Space between quarters',
     week: 'Days of the week', holidays: 'Holidays', date: 'Exact day', every: 'Every … day',
@@ -47,7 +47,7 @@ const TEXT = {
     keys: 'Arrows choose a day, Enter marks it, plus and minus zoom, 0 shows the whole sheet',
   },
   uk: {
-    home: 'Алесь Кароза', title: (year) => `Календар на ${year} рік`, page: 'Календар на рік для друку', year: 'Рік',
+    name: 'Українська', home: 'Алесь Кароза', title: (year) => `Календар на ${year} рік`, page: 'Календар на рік для друку', year: 'Рік',
     why: 'Надрукуй календар у найближчій друкарні й позначай на ньому маркером дні народження, відпустки й пам’ятні дати, записуй усе важливе. Коли рік скінчиться, залишиться спогад, не гірший за фотоальбом.',
     format: 'Формат', vertical: 'Вертикальний', horizontal: 'Горизонтальний', quarters: 'Відступ між кварталами',
     week: 'Дні тижня', holidays: 'Свята', date: 'Конкретний день', every: 'Кожен … день',
@@ -61,7 +61,6 @@ const TEXT = {
     keys: 'Стрілки вибирають день, Enter виділяє його, плюс і мінус змінюють масштаб, 0 показує весь аркуш',
   },
 };
-const NAMES = { be: 'Беларуская', pl: 'Polski', en: 'English', uk: 'Українська' };
 const $ = (id) => document.getElementById(id);
 const wide = matchMedia('(min-width: 861px)');
 
@@ -82,18 +81,26 @@ const abroad = () => state.blocks.flatMap(({ country }) => country ?? []);
 async function load(code) {
   if (loaded[code]) return;
   try {
-    const answer = await fetch(`/lab/year-calendar/holidays/${code}.json`);
+    const answer = await fetch(`/lab/year-calendar/holidays/${code}.json`, { signal: AbortSignal.timeout(10000) });
     if (!answer.ok) throw new Error(answer.status);
     loaded[code] = await answer.json();
   } catch { loaded[code] = null; }
 }
 
-// Everything that changes the calendar goes through here: the address always says what is on the screen.
+// Safari takes about a hundred new addresses in half a minute, and a slider gives more: the last one is written then later.
+let writing;
+function write() {
+  clearTimeout(writing);
+  try { history.replaceState(null, '', toQuery(state)); } catch { writing = setTimeout(write, 2000); }
+}
+
+// Everything that changes the calendar goes through here, and the address then says what is on the screen.
+// Until the first change it stays plain: it always opens the visitor's own calendar of the coming year.
 // A control that already shows its new value is left alone; render() is for a change in what controls there are.
 function change(next) {
   state = { ...state, ...next };
-  history.replaceState(null, '', toQuery(state));
   draw();
+  write();
   const missing = abroad().filter((code) => !(code in loaded));
   if (missing.length) Promise.all(missing.map(load)).then(() => { draw(); if (missing.some((code) => !loaded[code])) render(); });
 }
@@ -149,8 +156,8 @@ function blockOf({ days, country, from, every }, block) {
   const body = days ? `<div class="week">${WEEK[state.lang].split(' ').map((name, day) => `<label><input type="checkbox" data-weekday="${day}" data-block="${block}" data-key="${day ? `day-${day}` : 'first'}-${block}" aria-label="${s.weekdays[day]}"${days.includes(day) ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>`
     : country ? `<label class="select"><select data-country="${block}" data-key="first-${block}" aria-label="${s.country}">${options(countries[state.lang], country)}</select>${icon(ICONS.down)}</label>
       ${loaded[country] === null ? `<p class="error" role="alert">${s.failed} <button type="button" class="textual" data-again="${country}">${s.again}</button></p>` : ''}
-      ${block === state.blocks.findIndex((other) => other.country) ? `<p class="hint">${s.check} <a href="https://github.com/commenthol/date-holidays">date-holidays</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>` : ''}`
-    : every ? `<label class="row"><span>${s.nth}</span><span class="nth"><input type="number" inputmode="numeric" data-every="${block}" data-key="first-${block}" aria-label="${s.every}" required min="${EVERY[0]}" max="${EVERY[1]}" value="${every}"><span data-ordinal="${block}">${s.ordinal(every)}</span></span></label><label class="row"><span>${s.from}</span>${date(s.from, '')}</label>`
+      ${block === state.blocks.findIndex((other) => other.country) ? `<p class="hint">${s.check} <a href="https://github.com/vacanza/holidays">vacanza/holidays</a></p>` : ''}`
+    : every ? `<label class="row"><span>${s.nth}</span><span class="nth"><input type="number" inputmode="numeric" data-every="${block}" data-key="first-${block}" aria-label="${s.every}" required min="${EVERY[0]}" max="${EVERY[1]}" value="${every}"><span data-ordinal="${block}">${s.ordinal(every)}</span></span></label><label class="row"><span>${s.from}</span>${date(s.from, ` min="2000-01-01" max="${lastYear}-12-31"`)}</label>`
       : date(s.date, ` min="${state.year}-01-01" max="${state.year}-12-31"`);
   return `<section class="block" aria-label="${title}"><h2>${title}<button type="button" class="quiet" data-remove="${block}" aria-label="${s.remove}: ${title}" title="${s.remove}">${icon(ICONS.remove)}</button></h2>${body}${styleRow(block, title)}</section>`;
 }
@@ -161,7 +168,7 @@ function controls() {
   return `<h1>${s.title(year)}</h1>
   <p class="why">${lines(s.why)}</p>
   <section class="block" aria-label="${s.format}"><h2>${s.format}</h2>
-    <div class="segments" role="radiogroup" aria-label="${s.format}">${['horizontal', 'vertical'].map((format) => `<label><input type="radio" name="format" value="${format}" data-key="${format}"${state.format === format ? ' checked' : ''}><span>${s[format]}</span></label>`).join('')}</div>
+    <div class="segments" role="radiogroup" aria-label="${s.format}">${FORMATS.map((format) => `<label><input type="radio" name="format" value="${format}" data-key="${format}"${state.format === format ? ' checked' : ''}><span>${s[format]}</span></label>`).join('')}</div>
     <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label></section>
   ${state.blocks.map(blockOf).join('')}
   <div class="add"><button type="button" class="soft" data-menu data-key="add" aria-expanded="false" aria-controls="menu">${icon(ICONS.add)}${s.add}</button>
@@ -183,7 +190,7 @@ function render(focus) {
   document.documentElement.lang = state.lang;
   const key = focus ?? document.activeElement?.dataset?.key;
   const scroll = $('controls').scrollTop;
-  $('top').innerHTML = `<a href="/">${s.home}</a><div>${LANGUAGES.map((lang) => `<button type="button" data-lang="${lang}" data-key="lang-${lang}" aria-pressed="${lang === state.lang}" lang="${lang}" aria-label="${NAMES[lang]}">${lang.toUpperCase()}</button>`).join('')}</div>`;
+  $('top').innerHTML = `<a href="/">${s.home}</a><div>${LANGUAGES.map((lang) => `<button type="button" data-lang="${lang}" data-key="lang-${lang}" aria-pressed="${lang === state.lang}" lang="${lang}" aria-label="${TEXT[lang].name}">${lang.toUpperCase()}</button>`).join('')}</div>`;
   $('controls').innerHTML = controls();
   $('bar').innerHTML = `<button type="button" id="download" data-key="download">${s.download}</button>`;
   $('controls').scrollTop = scroll;
@@ -198,11 +205,18 @@ function addBlock(block) {
   render(`first-${state.blocks.length - 1}`);
 }
 function removeBlock(i) {
-  const before = state.blocks;
+  const gone = state.blocks[i];
   editing = '';
-  change({ blocks: before.filter((_, at) => at !== i) });
-  render('add');
-  toast(t().removed, () => { change({ blocks: before }); render(`first-${i}`); });
+  change({ blocks: state.blocks.filter((_, at) => at !== i) });
+  render();
+  // It comes back into the calendar as it is by then: the year may be another, and its days of the week taken.
+  toast(t().removed, () => {
+    const [block] = withYear({ blocks: [gone] }, state.year).blocks;
+    const taken = state.blocks.flatMap(({ days }) => days ?? []);
+    const back = block.days ? { ...block, days: block.days.filter((day) => !taken.includes(day)) } : block;
+    change({ blocks: [...state.blocks.slice(0, i), back, ...state.blocks.slice(i)] });
+    render(`first-${Math.min(i, state.blocks.length - 1)}`);
+  });
   if (byKeys()) $('toast').querySelector('button').focus();
 }
 // A new day gets a look that differs from the one it has, so it is seen at once.
@@ -248,8 +262,12 @@ $('controls').addEventListener('change', ({ target }) => {
   else if (dataset.date) {
     const block = Number(dataset.date);
     if (target.checkValidity()) change(blockAt(block, { from: Date.parse(value) / 864e5 }));
-    else target.value = isoDate(state.blocks[block].from);
   } else if (dataset.every) target.value = state.blocks[dataset.every].every;
+});
+// A date is checked when it is left: on the way from 31 January to 14 February it is 31 February for a moment.
+$('controls').addEventListener('focusout', ({ target }) => {
+  const block = state.blocks[target.dataset.date];
+  if (block && !target.checkValidity()) target.value = isoDate(block.from);
 });
 $('controls').addEventListener('input', ({ target }) => {
   const { tune, every } = target.dataset;
@@ -335,7 +353,7 @@ let fingers = [];
 const middle = (points) => [0, 1].map((i) => points.reduce((sum, point) => sum + point[i], 0) / points.length);
 const apart = ([a, b]) => (b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 1);
 function touch(event) {
-  const now = [...event.targetTouches].slice(0, 2).map(({ clientX, clientY }) => [clientX, clientY]);
+  const now = [...event.touches].filter(({ target }) => $('stage').contains(target)).slice(0, 2).map(({ clientX, clientY }) => [clientX, clientY]);
   if (event.type === 'touchmove' && event.cancelable && (now.length > 1 || view.zoom > 1)) {
     event.preventDefault();
     move(middle(fingers), middle(now), apart(now) / apart(fingers));
@@ -375,18 +393,18 @@ $('sheet').addEventListener('click', (event) => {
 });
 
 // The same by the keyboard: the sheet is one stop of Tab, the arrows go from day to day as they stand on it.
-let at; // the number of the day the keyboard is on
-const standing = () => sheet?.texts.find(({ number }) => number && number === at);
+let current; // the number of the day the keyboard is on
+const standing = () => sheet?.texts.find(({ number }) => number && number === current);
 function stand(item, say = true) {
-  at = item.number;
+  current = item.number;
   // A day that is out of sight, when the sheet is close, comes to the middle.
   const [width, height] = [sheet.width / view.zoom, sheet.height / view.zoom];
   const [x, y] = [item.left + item.width / 2, item.y - sheet.cap / 2];
   if (Math.abs(x - view.x - width / 2) > width / 2 - sheet.cell.width || Math.abs(y - view.y - height / 2) > height / 2 - sheet.cell.height) look({ ...view, x: x - width / 2, y: y - height / 2 });
   encircle(item);
   if (!say) return;
-  const date = new Date(at * 864e5); // in our own words: Chrome knows no Belarusian dates
-  $('said').textContent = [`${date.getUTCDate()} ${t().months.split(' ')[date.getUTCMonth()]}`, t().weekdays[weekday(at)], t().styles[item.style]].join(', ');
+  const date = new Date(current * 864e5); // in our own words: Chrome knows no Belarusian dates
+  $('said').textContent = [`${date.getUTCDate()} ${t().months.split(' ')[date.getUTCMonth()]}`, t().weekdays[weekday(current)], t().styles[item.style]].join(', ');
 }
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 function beside(item, [right, down]) {
@@ -410,6 +428,7 @@ $('sheet').addEventListener('focus', arrive);
 $('sheet').addEventListener('blur', () => encircle());
 $('sheet').addEventListener('keydown', (event) => {
   const { key } = event;
+  if (!standing()) arrive();
   const item = standing();
   if (!item || event.ctrlKey || event.metaKey || event.altKey) return;
   const closer = { '+': 1.5, '=': 1.5, '-': 1 / 1.5, 0: 1 / CLOSEST }[key];
@@ -429,7 +448,7 @@ $('sheet').addEventListener('keydown', (event) => {
 $('bar').addEventListener('click', async ({ target }) => {
   if (!target.closest('#download')) return;
   // The file never goes out with the holidays of another country, or without the ones that were asked for.
-  await Promise.all(abroad().map(load));
+  do await Promise.all(abroad().map(load)); while (abroad().some((code) => !(code in loaded)));
   draw();
   if (abroad().some((code) => !loaded[code])) { render(); toast(t().failed); return; }
   const text = pdf(sheet, state.styles, t().title(state.year));
@@ -441,7 +460,6 @@ $('bar').addEventListener('click', async ({ target }) => {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   toast(t().downloading);
 });
-addEventListener('popstate', () => { state = fromAddress(); change({}); render(); });
 
 render();
 draw();

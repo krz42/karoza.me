@@ -32,6 +32,7 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 800; letter-spacing: -.025em
 .langs a:hover { color: var(--link); }
 .langs span { font-weight: 700; }
 main { padding: 40px var(--side) 0; }
+main:last-child { padding-bottom: 64px; }
 
 /* A post */
 .when { color: var(--quiet); margin: 0 0 14px; }

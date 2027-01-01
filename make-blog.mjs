@@ -249,8 +249,7 @@ ${head}${ui ? '' : say(fixed ? [] : langs)}
 <body>
 <header class="top"><nav><a href="/">${both('Алесь Кароза', 'Aleś Karoza')}</a><a href="/blog">${both('Блог', 'Blog')}</a><a href="/lab">${both('Лабараторыя', 'Lab')}</a></nav>${switcher}</header>
 ${body}
-<footer class="foot">${foot}</footer>
-</body>
+${foot && `<footer class="foot">${foot}</footer>\n`}</body>
 </html>
 `;
 

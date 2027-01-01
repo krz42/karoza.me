@@ -20,11 +20,13 @@ export const EVERY = [2, 366]; // every Nth day
 // Four styles: thin, bold, and the same two lighter. Each can be changed, and then it changes wherever it is used.
 export const STYLES = [{ grade: -188, black: 100 }, { grade: 150, black: 100 }, { grade: -200, black: 54 }, { grade: 150, black: 54 }];
 
+export const FORMATS = ['horizontal', 'vertical']; // the first is the default
+
 // The calendar is blocks of "these days look so", in any number and order, and every one can go: days of the week { days },
 // the holidays of a country { country }, one day { from, every: 0 }, or every Nth day { from, every }.
 // A day that is in no block has the first style, as the year and the months do.
 export const defaults = (year, lang, country) => ({
-  format: 'horizontal', lang, year, quarters: true, styles: STYLES, blocks: [{ days: [0, 1, 2, 3, 4], style: 0 }, { days: [5, 6], style: 1 }, ...(country ? [{ country, style: 1 }] : [])],
+  format: FORMATS[0], lang, year, quarters: true, styles: STYLES, blocks: [{ days: [0, 1, 2, 3, 4], style: 0 }, { days: [5, 6], style: 1 }, ...(country ? [{ country, style: 1 }] : [])],
 });
 // Whose holidays to show first: the country where the clock is set, else the one in the language (en-GB), else none.
 export const homeCountry = (zone, languages, zones, codes) => [
@@ -54,6 +56,7 @@ export const withYear = (state, year) => ({
 // but not the year, the language, the days and the holidays: for another visitor they would be others.
 const LOOKS = ['thin', 'bold', 'pale', 'bold-pale']; // the styles
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const MOST = 366; // blocks an address may bring
 const NO_DAY = 'no-day'; // a block of days of the week where none is chosen
 const same = (a, b) => a.grade === b.grade && a.black === b.black;
 
@@ -76,7 +79,7 @@ export function toQuery(state) {
   const date = (number) => isoDate(number).replace(`${state.year}-`, '');
   const block = ({ days, country, from, every }) => (days ? writeDays(days) : country ?? `${every ? `every-${every}-from-` : ''}${date(from)}`);
   const parts = [`year=${state.year}`];
-  if (state.format !== 'horizontal') parts.push(`format=${state.format}`);
+  if (state.format !== FORMATS[0]) parts.push(`format=${state.format}`);
   if (!state.quarters) parts.push('quarters=off');
   parts.push(`lang=${state.lang}`);
   state.blocks.forEach((item, i) => {
@@ -96,16 +99,16 @@ export function fromQuery(text, base, known) {
   const query = new URLSearchParams(text);
   const get = (name) => query.get(name) ?? '';
   const state = { ...base };
-  for (const [name, allowed] of [['format', ['horizontal', 'vertical']], ['lang', LANGUAGES]]) if (allowed.includes(get(name))) state[name] = get(name);
+  for (const [name, allowed] of [['format', FORMATS], ['lang', LANGUAGES]]) if (allowed.includes(get(name))) state[name] = get(name);
   const year = Number(get('year'));
   if (Number.isInteger(year) && year >= known.firstYear && year <= known.lastYear) state.year = year;
-  if (['on', 'off'].includes(get('quarters'))) state.quarters = get('quarters') === 'on';
+  if (get('quarters') === 'off') state.quarters = false;
   const number = (name, [low, high], otherwise) => (/^-?\d{1,3}$/.test(get(name)) ? Math.min(high, Math.max(low, Number(get(name)))) : otherwise);
   const styles = base.styles.map(({ grade, black }, i) => ({ grade: number(`${LOOKS[i]}-grade`, GRADE, grade), black: number(`${LOOKS[i]}-black`, BLACK, black) }));
   if (!styles.every((style, i) => same(style, base.styles[i]))) state.styles = styles;
   const taken = new Set();
   const items = [...query].filter(([name]) => LOOKS.includes(name)).flatMap(([name, value]) => value.split(',').map((item) => [item, LOOKS.indexOf(name)]));
-  const blocks = items.slice(0, 366).flatMap(([item, style]) => {
+  const blocks = items.slice(0, MOST).flatMap(([item, style]) => {
     if (known.codes.includes(item)) return [{ country: item, style }];
     const [, every = 0, own = `${state.year}-`, rest] = /^(?:every-(\d{1,3})-from-)?(\d{4}-)?(\d\d-\d\d)$/.exec(item) ?? [];
     if (rest) {
@@ -157,7 +160,7 @@ export function typeset(text) {
   return { advance, places };
 }
 
-// Where everything stands on A2, in millimetres; y is the foot of the text. Margins are measured to the ink.
+// Where everything stands on A2, in millimetres; y is the foot of the text. Margins are measured to the edge of a character, not to its ink.
 // The year is as far from January as one quarter from the next.
 export function layout(state, holidays) {
   const { year, lang } = state;
@@ -222,7 +225,7 @@ export function layout(state, holidays) {
 // The outline of a glyph at any grade: between the three drawn ones it changes evenly.
 export function outline(glyph, grade) {
   const [commands, light, normal, heavy] = glyphs[glyph];
-  const [from, to, share] = grade < 0 ? [light, normal, (grade + 200) / 200] : [normal, heavy, grade / 150];
+  const [from, to, share] = grade < 0 ? [light, normal, 1 - grade / GRADE[0]] : [normal, heavy, grade / GRADE[1]];
   let i = 0;
   const point = () => { const value = Math.round((from[i] + (to[i] - from[i]) * share) * 10) / 10; i += 1; return value; };
   return [...commands].map((command) => [command, ...Array.from({ length: { M: 2, L: 2, Q: 4, Z: 0 }[command] }, point)]);
@@ -242,15 +245,15 @@ export function ink(text, grade) {
 }
 export const gray = ({ black }) => Math.round((1 - black / 100) * 1000) / 1000;
 
-export function svg(sheet, styles, prefix = 's') {
+export function svg(sheet, styles) {
   const used = new Set();
   const body = sheet.texts.map((item) => `<g fill="rgb(${Array(3).fill(Math.round(gray(styles[item.style]) * 255))})">${item.glyphs.map(([glyph, x]) => {
-    const id = `${prefix}${item.style}-${glyph}`;
+    const id = `s${item.style}-${glyph}`;
     used.add(id);
     return `<use href="#${id}" transform="translate(${x.toFixed(3)} ${item.y.toFixed(3)}) scale(${sheet.scale.toFixed(7)} ${(-sheet.scale).toFixed(7)})"/>`;
   }).join('')}</g>`).join('');
   const shapes = [...used].map((id) => {
-    const [style, glyph] = id.slice(prefix.length).split('-');
+    const [style, glyph] = id.slice(1).split('-');
     return `<path id="${id}" d="${outline(glyph, styles[style].grade).map(([command, ...points]) => command + points.join(' ')).join('')}"/>`;
   }).join('');
   return `<defs>${shapes}</defs>${body}`;

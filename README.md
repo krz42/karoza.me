@@ -13,8 +13,8 @@ To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or lat
 ## Lab
 
 - `lab/experiments.json`: what [karoza.me/lab](https://karoza.me/lab) lists, newest first. An experiment is `lab/<address>.html`, its files are in `lab/<address>/`, with the picture for the list and for previews in `cover.webp`. `make-blog.mjs` makes `lab.html` from it
-- `lab/year-calendar.html`: [a year on one A2 sheet](https://karoza.me/lab/year-calendar), made in the browser and downloaded as a PDF for a print shop. In its folder `calendar.js` is the calendar itself (the address, the days, the places on the sheet, the PDF), `page.js` and `page.css` the page around it, `glyphs.js` the outlines of the letters on the sheet, `type-*.woff2` Roboto Flex for the page with one axis, Grad
-- `make-holidays.mjs`: makes `holidays/` and `countries.js` there for 2027–2036 from [date-holidays](https://github.com/commenthol/date-holidays) (data CC BY-SA 4.0). To correct them or move the years on, run `npm install --no-save date-holidays@3.40.1 && node make-holidays.mjs`
+- `lab/year-calendar.html`: [a year on one A2 sheet](https://karoza.me/lab/year-calendar), made in the browser and downloaded as a PDF for a print shop. In its folder `calendar.js` is the calendar itself (the address, the days, the places on the sheet, the PDF), `page.js` and `page.css` the page around it, `glyphs.js` the outlines of the letters on the sheet, `type-*.woff2` Roboto Flex for the page with one axis, Grad; both are cut with fontTools from `@fontsource-variable/roboto-flex` 6.0.2 and hold only the letters in use
+- `make-holidays.mjs`: makes `holidays/` and `countries.js` there for 2027–2035 from the Python package [holidays](https://github.com/vacanza/holidays) (MIT); how to run it is at its top
 
 ## Blog
 
@@ -23,7 +23,7 @@ To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or lat
   - `"continues": "<address>"`: the earlier post whose story this one goes on with; readers see "What came next" under one and "Earlier" under the other
   - `"related": ["<address>"]`: posts close to it, for both sides; the rest of "Read next" is found by rare words and tags
 - `posts/tags.json`: the address of each tag and its name in Belarusian and English
-- `make-blog.mjs`: makes `blog.html`, `blog/`, `img/` (smaller pictures), the feed and `sitemap.xml` from `posts/`; it stops at a missing picture, an unknown tag, a link that shows a raw address or a link to a post that does not exist
+- `make-blog.mjs`: makes `blog.html`, `blog/`, `img/` (smaller pictures), the feed and `sitemap.xml` from `posts/`, and `lab.html`; it stops at a missing picture, an unknown tag, a link that shows a raw address or a link to a post that does not exist
 - `blog.css`: the look, put inside every page
 - `fonts/`: Inter and Literata, only the letters used here, under the [SIL Open Font License](fonts/LICENSE.txt)
 
