@@ -2,4 +2,4 @@
 
 Хто бы мог падумаць, што маляваць кола можа быць настолькі цікава. Мэта — намаляваць як мага больш правільная кола
 
-[https://vole.wtf/perfect-circle/](https://vole.wtf/perfect-circle/)
+[vole.wtf/perfect-circle](https://vole.wtf/perfect-circle/)

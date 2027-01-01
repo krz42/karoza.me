@@ -6,6 +6,6 @@
 
 А наш свет трёхмерны, нішто не перашкаджала рабіць аб'екты іншай формы. Але прастакутнікі — гэта зручна, таму і ў AR яны будуць зручнымі
 
-[https://www.apple.com/apple-vision-pro/](https://www.apple.com/apple-vision-pro/)
+[Apple Vision Pro](https://www.apple.com/apple-vision-pro/)
 
 ![Чалавек глядзіць на вокны Apple Vision Pro у пакоі](1.webp)

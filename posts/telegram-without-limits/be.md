@@ -4,4 +4,4 @@
 
 Адзінае, што Андроід можа забыць выдаліць кэш старога кліенту пры выдаленні старой аплікацыі (праграмы, прыкладання, дадатку), таму трэба будзе зрабіць гэта ручкамі праз файлы
 
-[https://telegram.org/android](https://telegram.org/android)
+[telegram.org/android](https://telegram.org/android)

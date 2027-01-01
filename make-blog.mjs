@@ -214,7 +214,13 @@ const html = (slug, body, eager) => {
       },
     },
   });
-  return marked.parse(body);
+  const made = marked.parse(body);
+  // A link is words of the text or a short address: no protocol, www., parameters or slash at the end.
+  for (const [, inside] of made.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)) {
+    const shown = inside.replace(/<[^>]*>/g, '').trim();
+    if (/^(https?:|www\.)/i.test(shown) || /^[\w-]+(\.[\w-]+)+\/\S*([?=#]|\/$)/.test(shown)) fail(`posts/${slug}: the link "${shown}" shows a raw address; give it words or a short address`);
+  }
+  return made;
 };
 
 // Pages

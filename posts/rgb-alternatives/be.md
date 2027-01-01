@@ -22,7 +22,7 @@
 
 ![Адзін і той жа градыент у RGB і ў LAB](4.webp)
 
-Каб стварыць такі прыгожы градыент, заходзім на [davidjohnstone.net/lch-lab-colour-gradient-picker](https://davidjohnstone.net/lch-lab-colour-gradient-picker) і выбіраем два колеры, паміж якімі трэба зрабіць пераход, і патрэбную колькасць прыступак, сямі звычайна хапае.
+Каб стварыць такі прыгожы градыент, заходзім на [davidjohnstone.net](https://davidjohnstone.net/lch-lab-colour-gradient-picker) і выбіраем два колеры, паміж якімі трэба зрабіць пераход, і патрэбную колькасць прыступак, сямі звычайна хапае.
 
 ![Сэрвіс для падбору градыентаў у Lab і Lch](5.webp)
 
@@ -56,18 +56,18 @@
 
 ### Спасылкі па тэме:
 
-[https://davidjohnstone.net/lch-lab-colour-gradient-picker](https://davidjohnstone.net/lch-lab-colour-gradient-picker)
+[Lch and Lab colour and gradient picker](https://davidjohnstone.net/lch-lab-colour-gradient-picker)
 
-[https://jsfiddle.net/vis4/fsvVM/](https://jsfiddle.net/vis4/fsvVM/)
+[Lch color gradient picker](https://jsfiddle.net/vis4/fsvVM/)
 
-[https://bl.ocks.org/mbostock/3014589](https://bl.ocks.org/mbostock/3014589)
+[Lab and HCL color spaces](https://bl.ocks.org/mbostock/3014589)
 
-[https://youtu.be/kmlb272BAdo?t=81](https://youtu.be/kmlb272BAdo?t=81)
+[Відэа пра градыенты ў інфаграфіцы](https://youtu.be/kmlb272BAdo?t=81)
 
-[https://en.wikipedia.org/wiki/HSL\_and\_HSV](https://en.wikipedia.org/wiki/HSL_and_HSV)
+[HSL and HSV у Вікіпедыі](https://en.wikipedia.org/wiki/HSL_and_HSV)
 
-[https://en.wikipedia.org/wiki/CIELAB\_color\_space](https://en.wikipedia.org/wiki/CIELAB_color_space)
+[CIELAB у Вікіпедыі](https://en.wikipedia.org/wiki/CIELAB_color_space)
 
-[https://en.wikipedia.org/wiki/CIELUV#Cylindrical\_representation\_.28CIELCH.29](https://en.wikipedia.org/wiki/CIELUV#Cylindrical_representation_.28CIELCH.29)
+[CIELCH у Вікіпедыі](https://en.wikipedia.org/wiki/CIELUV#Cylindrical_representation_.28CIELCH.29)
 
-[https://en.wikipedia.org/wiki/Hash\_function](https://en.wikipedia.org/wiki/Hash_function)
+[Hash function у Вікіпедыі](https://en.wikipedia.org/wiki/Hash_function)

@@ -10,4 +10,4 @@
 
 Карацей, чытанне гэта вялікая асалода. І я шчаслівы, што пераадкрыў яго дзякуючы GoodReads
 
-[https://www.goodreads.com/user/show/171907441](https://www.goodreads.com/user/show/171907441)
+[Мае кнігі на GoodReads](https://www.goodreads.com/user/show/171907441)

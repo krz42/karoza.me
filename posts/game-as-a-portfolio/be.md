@@ -2,6 +2,6 @@
 
 Цікавае партфоліа ў выглядзе гульні, але кадравік адмовіць, таму што не ПДФ
 
-[https://bruno-simon.com/](https://bruno-simon.com/)
+[bruno-simon.com](https://bruno-simon.com/)
 
 ![Машынка ў гульні-партфоліа Бруно Сімона](1.webp)

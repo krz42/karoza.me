@@ -2,4 +2,4 @@
 
 Тэкставыя лагатыпы рубрык на Літрадыё
 
-*Крыніца:* [https://litradio.link/](https://litradio.link/)
+*Крыніца:* [litradio.link](https://litradio.link/)

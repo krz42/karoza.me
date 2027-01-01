@@ -4,10 +4,10 @@
 
 Пішыце якіх спявачак дадаць, дзяліцеся сваімі беларускімі плэй-лістамі.
 
-**Spotify:** [https://open.spotify.com/playlist/4WFaFAnXe0XSERovyBj9qP](https://open.spotify.com/playlist/4WFaFAnXe0XSERovyBj9qP)
+[Spotify](https://open.spotify.com/playlist/4WFaFAnXe0XSERovyBj9qP)
 
-**YouTube Music:** [https://music.youtube.com/playlist?list=PLjXu8Dfq2vktUl4UNChB9k6mSEY8euhxg](https://music.youtube.com/playlist?list=PLjXu8Dfq2vktUl4UNChB9k6mSEY8euhxg)
+[YouTube Music](https://music.youtube.com/playlist?list=PLjXu8Dfq2vktUl4UNChB9k6mSEY8euhxg)
 
-**YouTube:** [https://youtube.com/playlist?list=PLjXu8Dfq2vktUl4UNChB9k6mSEY8euhxg](https://youtube.com/playlist?list=PLjXu8Dfq2vktUl4UNChB9k6mSEY8euhxg)
+[YouTube](https://youtube.com/playlist?list=PLjXu8Dfq2vktUl4UNChB9k6mSEY8euhxg)
 
 *Эксперымент 3/12: плэй-ліст*

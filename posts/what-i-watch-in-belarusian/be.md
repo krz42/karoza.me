@@ -10,9 +10,9 @@
 
 [youtube.com/@Rudzi](https://youtube.com/@Rudzi) — агляды відэагульняў
 
-[youtube.com/@stopthatnoiseYT](https://youtube.com/@stopthatnoiseYT) — відэа на розную каля-навукова-тэнічную тэматыку, асабліва цікавае [аб прэзентацыі Майксасофрт](https://youtu.be/Yq6Kwphk5gw?si=wud6CjKuPbVu6Q7j)
+[youtube.com/@stopthatnoiseYT](https://youtube.com/@stopthatnoiseYT) — відэа на розную каля-навукова-тэнічную тэматыку, асабліва цікавае [аб прэзентацыі Майксасофрт](https://youtu.be/Yq6Kwphk5gw)
 
-[youtube.com/playlist?list=PLCZLJLaNHoJKINbdRXyT6xr5KlVHKCNqW](https://youtube.com/playlist?list=PLCZLJLaNHoJKINbdRXyT6xr5KlVHKCNqW) — пра гісторыю з Акудовічам і коцікамі
+[Вусы Скарыны](https://youtube.com/playlist?list=PLCZLJLaNHoJKINbdRXyT6xr5KlVHKCNqW) — пра гісторыю з Акудовічам і коцікамі
 
 [youtube.com/@buddyunholly](https://youtube.com/@buddyunholly) — старыя выпускі Юлі, гэта такі лайф-стайл з вайбамі заходняга Ютубу, у новых яна перайшла на расійскую, а шкада
 

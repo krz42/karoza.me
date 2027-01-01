@@ -8,4 +8,4 @@
 
 Нават па-працы карыстаюся DuckDuckGo, бо без яго прадукцыйнасць падае ў разы, Google занадта павольны.
 
-[https://duckduckgo.com/bangs](https://duckduckgo.com/bangs)
+[duckduckgo.com/bangs](https://duckduckgo.com/bangs)

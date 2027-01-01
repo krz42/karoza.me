@@ -4,4 +4,4 @@
 
 У мяне гісторыя геалакацыі адключана, таму там не так шмат усяго, але ў вас, напэўна, будзе больш
 
-[timeline.google.com/maps/timeline](https://timeline.google.com/maps/timeline)
+[timeline.google.com](https://timeline.google.com/maps/timeline)

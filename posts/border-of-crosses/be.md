@@ -2,4 +2,4 @@
 
 Мяжа паміж Нідэрландамі і Германіяй у выглядзе крыжоў, каб замест падзелу паказаць адзінства
 
-*Крыніца:* [youtu.be/0O-oSCJbHdk](https://youtu.be/0O-oSCJbHdk)
+*Крыніца:* [The Village That Lies in Two Countries](https://youtu.be/0O-oSCJbHdk)

@@ -4,4 +4,4 @@
 
 Так і памірае свабода...
 
-[https://keepandroidopen.org/be/](https://keepandroidopen.org/be/)
+[keepandroidopen.org/be](https://keepandroidopen.org/be/)

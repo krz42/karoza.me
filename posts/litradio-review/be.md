@@ -2,6 +2,6 @@
 
 Разбіраю праект Літрадыё на відэа, калі гэта было цікава, то дайце мне знаць.
 
-[https://litradio.link/](https://litradio.link/)
+[litradio.link](https://litradio.link/)
 
 ![](video.mp4)

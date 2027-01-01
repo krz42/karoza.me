@@ -4,6 +4,6 @@
 
 Даволі цікавы спосаб выкарыстання вэб-аплікацыі
 
-[https://trygalaxy.com/](https://trygalaxy.com/)
+[trygalaxy.com](https://trygalaxy.com/)
 
 ![](video.mp4)

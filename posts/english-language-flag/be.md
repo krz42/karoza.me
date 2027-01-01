@@ -2,4 +2,4 @@
 
 Цікавы сцяг для абазначэння ангельскай мовы, які мае рысы Злучанага Каралеўства і Злучаных Штатаў, дзе ангельская мова найбольш пашыраная
 
-*Крыніца:* [https://youtu.be/2I3UJkDmMco](https://youtu.be/2I3UJkDmMco)
+*Крыніца:* [What are “Language Flags”?](https://youtu.be/2I3UJkDmMco)
