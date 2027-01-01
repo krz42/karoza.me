@@ -1,7 +1,7 @@
 # Як правільна пакідаць спасылкі на Інстаграм у іншых сацмедыя?
 
 **✅ Вось так:**
-[instagram.com/alexkaroza](https://instagram.com/alexkaroza)
+[instagram.com/artstriks](https://instagram.com/artstriks)
 
 **🚫 Як не трэба:**
 [@artstriks](https://t.me/artstriks) (чалавек трапіць не ў Інстаграм)
