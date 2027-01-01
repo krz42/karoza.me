@@ -114,6 +114,8 @@ function toast(message, undo) {
 }
 
 // Small pieces of the page.
+// A text in lines: a short word goes with the next one, and the last line is never one word.
+const lines = (text) => text.split(' ').map((word, i, all) => word + (i === all.length - 1 ? '' : word.length < 3 || i === all.length - 2 ? '\u00a0' : ' ')).join('');
 const icon = (path) => `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="${path}"/></svg>`;
 const ICONS = { edit: 'M4 16v-3.2L13 3.8 16.2 7l-9 9zM11 5.8 14.2 9', remove: 'm5 5 10 10M15 5 5 15', add: 'M10 4v12M4 10h12', down: 'm6 8 4 4 4-4' };
 // A day in this style, drawn as on the sheet and centred by its ink.
@@ -157,7 +159,7 @@ function controls() {
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => [firstYear + i, firstYear + i]);
   const year = `<label class="year">${state.year}${icon(ICONS.down)}<select data-year data-key="year" aria-label="${s.year}">${options(years, state.year)}</select></label>`;
   return `<h1>${s.title(year)}</h1>
-  <p class="why">${s.why}</p>
+  <p class="why">${lines(s.why)}</p>
   <section class="block" aria-label="${s.format}"><h2>${s.format}</h2>
     <div class="segments" role="radiogroup" aria-label="${s.format}">${['horizontal', 'vertical'].map((format) => `<label><input type="radio" name="format" value="${format}" data-key="${format}"${state.format === format ? ' checked' : ''}><span>${s[format]}</span></label>`).join('')}</div>
     <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label></section>
