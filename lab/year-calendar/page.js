@@ -432,7 +432,7 @@ $('bar').addEventListener('click', async ({ target }) => {
   if (abroad().some((code) => !loaded[code])) { render(); toast(t().failed); return; }
   const text = pdf(sheet, state.styles, t().title(state.year));
   const url = URL.createObjectURL(new Blob([Uint8Array.from(text, (character) => character.charCodeAt(0))], { type: 'application/pdf' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: `calendar-${state.year}-a2-${state.format}.pdf` });
+  const link = Object.assign(document.createElement('a'), { href: url, download: `calendar-A2-${state.year}-${state.format}-${state.lang}.pdf` });
   document.body.append(link);
   link.click();
   link.remove();
