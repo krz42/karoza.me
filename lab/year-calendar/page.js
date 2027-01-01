@@ -1,5 +1,5 @@
 import {
-  BLACK, EVERY, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, withYear, yearFor,
+  BLACK, EVERY, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekday, withYear, yearFor,
 } from './calendar.js';
 import { countries, firstYear, lastYear, zones } from './countries.js';
 
@@ -8,45 +8,53 @@ const TEXT = {
     home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
     format: 'Фармат', vertical: 'Вертыкальны', horizontal: 'Гарызантальны', quarters: 'Водступ паміж кварталамі',
     week: 'Дні тыдня', holidays: 'Святочныя дні', date: 'Дакладны дзень', every: 'Кожны … дзень',
+    months: 'студзеня лютага сакавіка красавіка мая чэрвеня ліпеня жніўня верасня кастрычніка лістапада снежня',
     weekdays: ['панядзелак', 'аўторак', 'серада', 'чацвер', 'пятніца', 'субота', 'нядзеля'],
     style: 'Стыль', styles: ['тонкі', 'тлусты', 'тонкі паўпразрысты', 'тлусты паўпразрысты'], edit: 'Змяніць стыль', weight: 'Таўшчыня', clear: 'Празрыстасць', reset: 'Скінуць',
     country: 'Краіна', nth: 'Кожны', ordinal: (n) => `-${n % 10 === 2 || n % 10 === 3 ? (n % 100 === 12 || n % 100 === 13 ? 'ы' : 'і') : 'ы'} дзень`, from: 'Пачынаючы з',
     add: 'Дадаць', remove: 'Прыбраць', removed: 'Прыбрана', undo: 'Вярнуць',
     failed: 'Святы не загрузіліся.', again: 'Паспрабаваць яшчэ раз', check: 'Правер даты. Крыніца:',
     download: 'Спампаваць PDF', downloading: 'PDF спампоўваецца',
+    keys: 'Стрэлкі выбіраюць дзень, Enter вылучае яго, плюс і мінус мяняюць маштаб, 0 паказвае ўвесь аркуш',
   },
   pl: {
     home: 'Aleś Karoza', title: (year) => `Kalendarz na ${year} rok`, page: 'Kalendarz na rok do druku', year: 'Rok',
     format: 'Format', vertical: 'Pionowy', horizontal: 'Poziomy', quarters: 'Odstęp między kwartałami',
     week: 'Dni tygodnia', holidays: 'Święta', date: 'Konkretny dzień', every: 'Co … dni',
+    months: 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia',
     weekdays: ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'],
     style: 'Styl', styles: ['cienki', 'gruby', 'cienki półprzezroczysty', 'gruby półprzezroczysty'], edit: 'Zmień styl', weight: 'Grubość', clear: 'Przezroczystość', reset: 'Przywróć',
     country: 'Kraj', nth: 'Co', ordinal: () => 'dni', from: 'Począwszy od',
     add: 'Dodaj', remove: 'Usuń', removed: 'Usunięto', undo: 'Cofnij',
     failed: 'Nie udało się wczytać świąt.', again: 'Spróbuj ponownie', check: 'Sprawdź daty. Źródło:',
     download: 'Pobierz PDF', downloading: 'Pobieranie PDF',
+    keys: 'Strzałki wybierają dzień, Enter go wyróżnia, plus i minus zmieniają powiększenie, 0 pokazuje cały arkusz',
   },
   en: {
     home: 'Aleś Karoza', title: (year) => `Calendar for ${year}`, page: 'Year calendar for print', year: 'Year',
     format: 'Format', vertical: 'Vertical', horizontal: 'Horizontal', quarters: 'Space between quarters',
     week: 'Days of the week', holidays: 'Holidays', date: 'Exact day', every: 'Every … day',
+    months: 'January February March April May June July August September October November December',
     weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     style: 'Style', styles: ['thin', 'bold', 'thin, half-transparent', 'bold, half-transparent'], edit: 'Edit the style', weight: 'Weight', clear: 'Transparency', reset: 'Reset',
     country: 'Country', nth: 'Every', ordinal: (n) => `${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'} day`, from: 'Starting from',
     add: 'Add', remove: 'Remove', removed: 'Removed', undo: 'Undo',
     failed: 'The holidays did not load.', again: 'Try again', check: 'Check dates. Data:',
     download: 'Download PDF', downloading: 'Downloading the PDF',
+    keys: 'Arrows choose a day, Enter marks it, plus and minus zoom, 0 shows the whole sheet',
   },
   uk: {
     home: 'Алесь Кароза', title: (year) => `Календар на ${year} рік`, page: 'Календар на рік для друку', year: 'Рік',
     format: 'Формат', vertical: 'Вертикальний', horizontal: 'Горизонтальний', quarters: 'Відступ між кварталами',
     week: 'Дні тижня', holidays: 'Свята', date: 'Конкретний день', every: 'Кожен … день',
+    months: 'січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня',
     weekdays: ['понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота', 'неділя'],
     style: 'Стиль', styles: ['тонкий', 'жирний', 'тонкий напівпрозорий', 'жирний напівпрозорий'], edit: 'Змінити стиль', weight: 'Товщина', clear: 'Прозорість', reset: 'Скинути',
     country: 'Країна', nth: 'Кожен', ordinal: () => '-й день', from: 'Починаючи з',
     add: 'Додати', remove: 'Прибрати', removed: 'Прибрано', undo: 'Повернути',
     failed: 'Свята не завантажилися.', again: 'Спробувати ще раз', check: 'Перевір дати. Дані:',
     download: 'Завантажити PDF', downloading: 'PDF завантажується',
+    keys: 'Стрілки вибирають день, Enter виділяє його, плюс і мінус змінюють масштаб, 0 показує весь аркуш',
   },
 };
 const NAMES = { be: 'Беларуская', pl: 'Polski', en: 'English', uk: 'Українська' };
@@ -86,6 +94,7 @@ function change(next) {
   if (missing.length) Promise.all(missing.map(load)).then(() => { draw(); if (missing.some((code) => !loaded[code])) render(); });
 }
 
+const byKeys = () => !document.documentElement.classList.contains('pointer');
 let timer;
 function toast(message, undo) {
   clearTimeout(timer);
@@ -95,7 +104,9 @@ function toast(message, undo) {
     button.onclick = () => { $('toast').replaceChildren(); undo(); };
     $('toast').append(button);
   }
-  timer = setTimeout(() => $('toast').replaceChildren(), undo ? 10000 : 4000);
+  const hide = () => { if (!$('toast').contains(document.activeElement)) $('toast').replaceChildren(); };
+  $('toast').onfocusout = () => { clearTimeout(timer); timer = setTimeout(hide, 4000); };
+  timer = setTimeout(hide, undo ? 10000 : 4000);
 }
 
 // Small pieces of the page.
@@ -153,11 +164,12 @@ function controls() {
 // The sheet. While holidays are on their way it stays as it was.
 function draw() {
   document.title = `${t().page}, ${state.year}`;
-  $('sheet').setAttribute('aria-label', t().title(state.year));
+  $('sheet').setAttribute('aria-label', `${t().title(state.year)}. ${t().keys}`);
   if (abroad().some((code) => !(code in loaded))) return;
   sheet = layout(state, loaded);
-  $('sheet').setAttribute('viewBox', `0 0 ${sheet.width} ${sheet.height}`);
+  look();
   $('sheet').innerHTML = `<rect width="${sheet.width}" height="${sheet.height}" fill="#fff"/>${svg(sheet, state.styles)}<circle class="ring" visibility="hidden"/>`;
+  arrive();
 }
 function render(focus) {
   const s = t();
@@ -184,6 +196,7 @@ function removeBlock(i) {
   change({ blocks: before.filter((_, at) => at !== i) });
   render('add');
   toast(t().removed, () => { change({ blocks: before }); render(`first-${i}`); });
+  if (byKeys()) $('toast').querySelector('button').focus();
 }
 // A new day gets a look that differs from the one it has, so it is seen at once.
 const addDay = (from) => addBlock({ from, every: 0, style: styleOf(state, loaded, from) === 1 ? 0 : 1 });
@@ -213,7 +226,7 @@ function menu(open) {
 
 $('controls').addEventListener('change', ({ target }) => {
   const { name, value, checked, dataset } = target;
-  if (name === 'format') change({ format: value });
+  if (name === 'format') { view = whole; change({ format: value }); }
   else if ('quarters' in dataset) change({ quarters: checked });
   else if (dataset.weekday) {
     const day = Number(dataset.weekday);
@@ -259,30 +272,151 @@ $('controls').addEventListener('click', ({ target }) => {
 });
 $('controls').addEventListener('submit', (event) => event.preventDefault());
 addEventListener('keydown', ({ key }) => { if (key === 'Escape') menu(false); });
+$('controls').addEventListener('keydown', (event) => {
+  const items = [...(event.target.closest('#menu')?.children ?? [])];
+  const now = items.indexOf(event.target);
+  const next = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: -1 }[event.key];
+  if (!items.length || next === undefined) return;
+  event.preventDefault();
+  items.at(next % items.length).focus();
+});
+$('controls').addEventListener('focusout', ({ target, relatedTarget }) => { if (target.closest('.add') && relatedTarget && !relatedTarget.closest('.add')) menu(false); });
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => document.documentElement.classList.toggle('pointer', type === 'pointerdown'), true);
 addEventListener('pointerdown', ({ target }) => { if (!target.closest('.add')) menu(false); });
 $('top').addEventListener('click', ({ target }) => { if (target.dataset.lang) { change({ lang: target.dataset.lang }); render(); } });
+
+// How the sheet is looked at: `zoom` times closer, with its point x, y in the corner. Neither the file nor the link knows of it.
+const CLOSEST = 8;
+const whole = { zoom: 1, x: 0, y: 0 };
+let view = whole;
+function look(next = view) {
+  const zoom = Math.min(CLOSEST, Math.max(1, next.zoom));
+  const inside = (value, size) => Math.min(size - size / zoom, Math.max(0, value));
+  view = { zoom, x: inside(next.x, sheet.width), y: inside(next.y, sheet.height) };
+  $('sheet').setAttribute('viewBox', `${view.x} ${view.y} ${sheet.width / zoom} ${sheet.height / zoom}`);
+  $('stage').classList.toggle('near', zoom > 1);
+}
+const pointAt = (x, y) => new DOMPoint(x, y).matrixTransform($('sheet').getScreenCTM().inverse());
+// The point of the sheet that was under `from` comes under `to`, `times` closer: a wheel, a drag and two fingers are all this.
+function move(from, to, times = 1) {
+  if (!sheet) return;
+  const held = pointAt(...from);
+  look({ ...view, zoom: view.zoom * times });
+  const now = pointAt(...to);
+  look({ ...view, x: view.x + held.x - now.x, y: view.y + held.y - now.y });
+}
+$('stage').addEventListener('wheel', (event) => {
+  event.preventDefault();
+  const step = event.deltaY * (event.deltaMode ? 33 : 1) * (event.ctrlKey ? 5 : 1); // ctrl: two fingers on a touchpad, in small steps
+  const at = [event.clientX, event.clientY];
+  move(at, at, Math.exp(-Math.min(150, Math.max(-150, step)) / 500));
+  hover(event);
+}, { passive: false });
+let drag; // the mouse button is down: where the mouse was, and whether it has moved the sheet
+$('stage').addEventListener('pointerdown', ({ pointerType, button, clientX, clientY }) => {
+  drag = pointerType !== 'touch' && button === 0 && view.zoom > 1 ? { at: [clientX, clientY], moved: false } : undefined;
+});
+$('stage').addEventListener('pointermove', ({ pointerId, clientX, clientY }) => {
+  if (!drag || (!drag.moved && Math.hypot(clientX - drag.at[0], clientY - drag.at[1]) < 4)) return;
+  if (!drag.moved) { drag.moved = true; $('stage').setPointerCapture(pointerId); $('stage').classList.add('held'); }
+  move(drag.at, [clientX, clientY]);
+  drag.at = [clientX, clientY];
+});
+for (const end of ['pointerup', 'pointercancel']) $('stage').addEventListener(end, () => { drag = undefined; $('stage').classList.remove('held'); });
+// Fingers: two bring the sheet closer, one moves it when it is close; else one scrolls the page as everywhere.
+let fingers = [];
+const middle = (points) => [0, 1].map((i) => points.reduce((sum, point) => sum + point[i], 0) / points.length);
+const apart = ([a, b]) => (b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 1);
+function touch(event) {
+  const now = [...event.targetTouches].slice(0, 2).map(({ clientX, clientY }) => [clientX, clientY]);
+  if (event.type === 'touchmove' && event.cancelable && (now.length > 1 || view.zoom > 1)) {
+    event.preventDefault();
+    move(middle(fingers), middle(now), apart(now) / apart(fingers));
+  }
+  fingers = now;
+}
+for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) $('stage').addEventListener(type, touch, { passive: false });
 
 // A day on the sheet can be pressed only where it is big enough for a pointer.
 const under = ({ clientX, clientY }) => {
   if (!sheet || !wide.matches) return undefined;
-  const { x, y } = new DOMPoint(clientX, clientY).matrixTransform($('sheet').getScreenCTM().inverse());
+  const { x, y } = pointAt(clientX, clientY);
   return sheet.texts.find((item) => item.number && Math.abs(item.left + item.width / 2 - x) <= sheet.cell.width / 2 && Math.abs(item.y - sheet.cap / 2 - y) <= sheet.cell.height / 2);
 };
 const ring = () => $('sheet').querySelector('.ring');
-$('sheet').addEventListener('pointermove', (event) => {
-  const item = under(event);
-  $('sheet').classList.toggle('over', Boolean(item));
+function encircle(item) {
   ring()?.setAttribute('visibility', item ? 'visible' : 'hidden');
   if (!item) return;
   const [left, bottom, right, top] = ink(item.text, state.styles[item.style].grade).map((value) => value * sheet.scale);
   for (const [name, value] of Object.entries({ cx: item.left + (left + right) / 2, cy: item.y - (bottom + top) / 2, r: sheet.size * 0.72 })) ring().setAttribute(name, value);
-});
-$('sheet').addEventListener('pointerleave', () => ring()?.setAttribute('visibility', 'hidden'));
+}
+function hover(event) {
+  const item = drag?.moved ? undefined : under(event);
+  $('sheet').classList.toggle('over', Boolean(item));
+  encircle(item);
+}
+// A press on a day gives it a look of its own, one more takes the look away.
+function press(number) {
+  const own = state.blocks.findLastIndex(({ from, every }) => !every && from === number);
+  if (own < 0) addDay(number); else removeBlock(own);
+}
+$('sheet').addEventListener('pointermove', hover);
+$('sheet').addEventListener('pointerleave', () => encircle());
 $('sheet').addEventListener('click', (event) => {
   const item = under(event);
-  if (!item) return;
-  const own = state.blocks.findLastIndex(({ from, every }) => !every && from === item.number);
-  if (own < 0) addDay(item.number); else removeBlock(own);
+  if (item) press(item.number);
+});
+
+// The same by the keyboard: the sheet is one stop of Tab, the arrows go from day to day as they stand on it.
+let at; // the number of the day the keyboard is on
+const standing = () => sheet?.texts.find(({ number }) => number && number === at);
+function stand(item, say = true) {
+  at = item.number;
+  // A day that is out of sight, when the sheet is close, comes to the middle.
+  const [width, height] = [sheet.width / view.zoom, sheet.height / view.zoom];
+  const [x, y] = [item.left + item.width / 2, item.y - sheet.cap / 2];
+  if (Math.abs(x - view.x - width / 2) > width / 2 - sheet.cell.width || Math.abs(y - view.y - height / 2) > height / 2 - sheet.cell.height) look({ ...view, x: x - width / 2, y: y - height / 2 });
+  encircle(item);
+  if (!say) return;
+  const date = new Date(at * 864e5); // in our own words: Chrome knows no Belarusian dates
+  $('said').textContent = [`${date.getUTCDate()} ${t().months.split(' ')[date.getUTCMonth()]}`, t().weekdays[weekday(at)], t().styles[item.style]].join(', ');
+}
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+function beside(item, [right, down]) {
+  let best;
+  for (const other of sheet.texts) {
+    if (!other.number) continue;
+    const [x, y] = [other.left + other.width / 2 - item.left - item.width / 2, other.y - item.y];
+    const [along, aside] = right ? [x * right, Math.abs(y) / sheet.cell.height] : [y * down, Math.abs(x) / sheet.cell.width];
+    if (along > 0.01 && aside < 0.5 && (!best || along < best.along)) best = { along, other };
+  }
+  return best?.other ?? item;
+}
+// The sheet has the focus and is drawn: the ring stands on the last day, else on today, else on the first of the year.
+function arrive() {
+  if (!sheet || !byKeys() || document.activeElement !== $('sheet')) return;
+  const now = new Date();
+  const days = sheet.texts.filter(({ number }) => number);
+  stand(standing() ?? days.find(({ number }) => number === dayNumber(now.getFullYear(), now.getMonth(), now.getDate())) ?? days.reduce((a, b) => (b.number < a.number ? b : a)), false);
+}
+$('sheet').addEventListener('focus', arrive);
+$('sheet').addEventListener('blur', () => encircle());
+$('sheet').addEventListener('keydown', (event) => {
+  const { key } = event;
+  const item = standing();
+  if (!item || event.ctrlKey || event.metaKey || event.altKey) return;
+  const closer = { '+': 1.5, '=': 1.5, '-': 1 / 1.5, 0: 1 / CLOSEST }[key];
+  if (key in ARROWS) stand(beside(item, ARROWS[key]));
+  else if (key === 'Home' || key === 'End') stand(sheet.texts.filter(({ number }) => number).reduce((a, b) => ((b.number < a.number) === (key === 'Home') ? b : a)));
+  else if (closer) {
+    const zoom = Math.min(CLOSEST, Math.max(1, view.zoom * closer));
+    look({ zoom, x: item.left - sheet.width / zoom / 2, y: item.y - sheet.height / zoom / 2 });
+  } else if (key === 'Enter' || key === ' ') {
+    press(item.number);
+    $('sheet').focus({ preventScroll: true });
+    stand(standing());
+  } else return;
+  event.preventDefault();
 });
 
 $('bar').addEventListener('click', async ({ target }) => {

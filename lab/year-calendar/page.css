@@ -24,16 +24,26 @@ button { padding: 0; border: 0; background: none; cursor: pointer; }
 label, select { cursor: pointer; }
 .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible, .segments :focus-visible + span, .week :focus-visible + span, .look :focus-visible + span, .year:focus-within:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: 1px; }
+/* A control made anew after a press gets its focus back; the ring is for who came to it by the keyboard. */
+#sheet:focus { outline: none; }
+#stage:has(#sheet:focus-visible) { box-shadow: inset 0 0 0 2px var(--link); }
+#said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pointer #stage { box-shadow: none !important; }
+input[type=date]:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+.pointer :is(button, span, select, .year) { outline: none !important; }
 
 #top { position: relative; grid-area: 1 / 2; display: flex; justify-content: space-between; align-items: center; padding: 12px var(--side) 4px; color: var(--quiet); }
 #top::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 100%; height: 12px; background: linear-gradient(var(--back), transparent); pointer-events: none; }
 #top a { display: inline-flex; align-items: center; min-height: var(--high); color: inherit; text-decoration: none; }
 #top div { display: flex; margin-right: -8px; }
-#top button { min-width: var(--high); min-height: var(--high); }
+#top button { min-width: var(--high); min-height: var(--high); border-radius: var(--round); font-variation-settings: "GRAD" -150; }
 #top :is(a, button):hover, #top [aria-pressed=true] { color: var(--text); }
+#top [aria-pressed=true] { font-variation-settings: "GRAD" 150; }
 
-#stage { grid-area: 1 / 1 / -1 / 2; min-height: 0; padding: clamp(20px, 5vmin, 64px); background: var(--desk); display: grid; place-items: center; }
-#sheet { display: block; width: 100%; height: 100%; min-height: 0; filter: drop-shadow(0 0 1px #0002) drop-shadow(0 2px 8px #0000000d); }
+#stage { grid-area: 1 / 1 / -1 / 2; min-height: 0; padding: clamp(20px, 5vmin, 64px); background: var(--desk); display: grid; place-items: center; overflow: hidden; touch-action: pan-y; }
+#stage.near { z-index: 1; cursor: grab; touch-action: none; box-shadow: 0 0 0 1px #0001, 0 2px 8px #0001; }
+#stage.held, #stage.held #sheet { cursor: grabbing; }
+#sheet { display: block; overflow: visible; user-select: none; -webkit-user-select: none; width: 100%; height: 100%; min-height: 0; filter: drop-shadow(0 0 1px #0002) drop-shadow(0 2px 8px #0000000d); }
 #sheet.over { cursor: pointer; }
 #sheet .ring { fill: none; stroke: #0b57d0; stroke-width: .8; }
 
