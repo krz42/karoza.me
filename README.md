@@ -5,10 +5,17 @@ The page at [karoza.me](https://karoza.me): a name and links, in Belarusian or E
 - [`LINKS.md`](LINKS.md): every redirect, destination and aliases
 - `make-links.mjs`: makes two equal pages for each alias in `LINKS.md`, `gr.html` for `/gr` and `gr/index.html` for `/gr/`; it also holds the background color of each site, shown on the way there
 - `index.html`: the page; `make-links.mjs` stops if it links to an address that `LINKS.md` does not have
+- `be.html`, `en.html`: the same page in one language, made from `index.html` by `make-blog.mjs`
 - `404.html`: repairs an address with a slash, capitals or an unknown language at the end; any other gets "No such page"
 - `CNAME`: the domain for GitHub Pages
 
 To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or later) and commit everything. GitHub Pages serves the files as they are.
+
+## Languages
+
+- An address with a language at the end (`/en`, `/blog/en`, `/blog/articles/en`, `/blog/30-things/pl`) shows that language, and the choice stays until the tab is closed. Without one the browser's list decides: the first language the page has; Russian and Ukrainian count as Belarusian where the page does not have them; when nothing matches, English
+- Lists and "Read next" hold only posts in the reader's language. A post in another one opens by its address and says which languages it has
+- The rule is written once, `reader` in `make-blog.mjs`; the build puts it into every page, also into `<script id="reader">` of the pages made by hand
 
 ## Lab
 

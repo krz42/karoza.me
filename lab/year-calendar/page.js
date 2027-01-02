@@ -65,7 +65,7 @@ const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(max-width: 600px), (max-width: 860px) and (orientation: portrait), (pointer: coarse) and (max-height: 480px)'); // upright or on its side
 
 const languages = navigator.languages ?? [navigator.language];
-const language = languages.map((tag) => tag.toLowerCase().split('-')[0]).find((tag) => tag in TEXT) ?? 'en';
+const language = speak(...Object.keys(TEXT)); // the rule of the whole site, <script id="reader"> in the page
 const thisYear = () => Math.min(lastYear, Math.max(firstYear, yearFor(new Date())));
 const known = { firstYear, lastYear, codes: countries.en.map(([code]) => code) };
 const home = homeCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, languages, zones, known.codes);

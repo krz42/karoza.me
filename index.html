@@ -9,13 +9,14 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://karoza.me/">
 <link rel="canonical" href="https://karoza.me/">
+<link rel="alternate" hreflang="be" href="https://karoza.me/be">
+<link rel="alternate" hreflang="en" href="https://karoza.me/en">
+<link rel="alternate" hreflang="x-default" href="https://karoza.me/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script id="reader">const reader=(()=>{let last;try{last=sessionStorage.lang}catch{}return[last,...(navigator.languages||[navigator.language])].filter(Boolean).map(l=>l.toLowerCase().split('-')[0]).flatMap(l=>l=='ru'||l=='uk'?[l,'be']:l)})(),speak=(...known)=>reader.find(l=>known.includes(l))||'en';</script>
 <script>
-  // The first of the visitor's languages that the page has decides; English when none matches.
-  const match = (navigator.languages || [navigator.language])
-    .map((tag) => tag.toLowerCase().split('-')[0])
-    .find((lang) => lang === 'be' || lang === 'en');
-  if (match === 'be') {
+  // The rule above is put here by make-blog.mjs.
+  if (speak('be', 'en') === 'be') {
     document.documentElement.lang = 'be';
     document.title = 'Алесь Кароза';
   }

@@ -7,13 +7,18 @@
 <meta name="robots" content="noindex">
 <title>Няма такой старонкі</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script id="reader">const reader=(()=>{let last;try{last=sessionStorage.lang}catch{}return[last,...(navigator.languages||[navigator.language])].filter(Boolean).map(l=>l.toLowerCase().split('-')[0]).flatMap(l=>l=='ru'||l=='uk'?[l,'be']:l)})(),speak=(...known)=>reader.find(l=>known.includes(l))||'en';</script>
 <script>
-  // The same address without capitals, a slash at the end or a language the post does not have.
+  // The same address without capitals, a slash at the end or a language the page does not have; the asked language is remembered, so that the post can say it is missing.
   const path = location.pathname;
   const tidy = path.toLowerCase().replace(/(\/index)?(\.html)?\/*$/, '') || '/';
-  const better = tidy !== path ? tidy : path.replace(/\/[a-z]{2}$/, '');
-  if (better && better !== path) location.replace(better + location.search + location.hash);
-  if (!(navigator.languages || [navigator.language]).map((tag) => tag.toLowerCase().split('-')[0]).find((lang) => lang === 'be' || lang === 'en')?.startsWith('be')) {
+  const asked = /\/(be|en|pl)$/.exec(path)?.[1];
+  const better = tidy !== path ? tidy : path.replace(/\/[a-z]{2}$/, '') || (asked && '/');
+  if (better && better !== path) {
+    if (asked) try { sessionStorage.lang = asked; } catch {}
+    location.replace(better + location.search + location.hash);
+  }
+  if (speak('be', 'en') === 'en') {
     document.documentElement.lang = 'en';
     document.title = 'No such page';
   }

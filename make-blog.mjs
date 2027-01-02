@@ -1,4 +1,4 @@
-// Makes the blog from posts/: pages in blog/, smaller pictures in img/, the feed; the list of the lab from lab/experiments.json; the sitemap.
+// Makes the blog from posts/: pages in blog/, smaller pictures in img/, the feed; the list of the lab from lab/experiments.json; the front page in one language; the sitemap.
 // posts/<address>/post.json holds dates, tags and covers, <language>.md the text; a first line "# …" is the title.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -105,18 +105,20 @@ const closeness = (a, b) => {
   const shared = a.tags.filter((tag) => b.tags.includes(tag)).reduce((total, tag) => total + rare[tag] ** 2, 0);
   return sum / a.length / b.length + shared * 0.3 + (a.related?.includes(b.slug) || b.related?.includes(a.slug) ? 10 : 0);
 };
-const nextTo = (post) => {
+/** Only posts that can be read in this language. */
+const nextTo = (post, lang) => {
+  const has = (other) => other.texts.some((text) => text.lang === lang);
   const story = [];
   for (let later = post.next, earlier = post.before; story.length < 3 && (later || earlier);) {
-    if (later) { story.push({ post: later, part: 'later' }); later = later.next; }
-    if (earlier && story.length < 3) { story.push({ post: earlier, part: 'earlier' }); earlier = earlier.before; }
+    if (later) { if (has(later)) story.push({ post: later, part: 'later' }); later = later.next; }
+    if (earlier && story.length < 3) { if (has(earlier)) story.push({ post: earlier, part: 'earlier' }); earlier = earlier.before; }
   }
-  const others = posts.filter((other) => other !== post && !story.some((one) => one.post === other))
+  const others = posts.filter((other) => other !== post && has(other) && !story.some((one) => one.post === other))
     .map((other) => ({ post: other, score: closeness(post, other) })).sort((a, b) => b.score - a.score).slice(0, 5 - story.length);
   // Five cards, or three when the rest would be there by chance; a story never takes all the places from similar posts.
-  if (others.at(-1).score < 0.06 && story.length < 3) others.length = 3 - story.length;
+  if (others.at(-1)?.score < 0.06 && story.length < 3) others.splice(3 - story.length);
   // The first card is large: a story opens with its continuation, anything else with a picture if one of the nearest has it.
-  if (!story.length) others.unshift(...others.splice(Math.max(0, others.slice(0, 3).findIndex((one) => one.post.first.cover && one.score > others[0].score / 2)), 1));
+  if (!story.length && others.length) others.unshift(...others.splice(Math.max(0, others.slice(0, 3).findIndex((one) => one.post.first.cover && one.score > others[0].score / 2)), 1));
   return [...story, ...others];
 };
 
@@ -225,9 +227,37 @@ const html = (slug, body, eager) => {
 
 // Pages
 
-const say = (langs) => `<script>{const h=document.documentElement,w=(navigator.languages||[navigator.language]).map(l=>l.toLowerCase().split('-')[0]);h.dataset.ui=h.lang=w.find(l=>l=='be'||l=='en')||'en';${langs.length > 1 ? `const l=w.find(l=>${JSON.stringify(langs)}.includes(l));if(l)h.dataset.text=l` : ''}}</script>`;
-const page = ({ path, title, about, image, langs = [], fixed, ui, head = '', switcher = '', body, foot = '', type = 'website', canonical = path }) => `<!DOCTYPE html>
-<html lang="${ui ?? 'be'}" data-ui="${ui ?? 'be'}"${langs.length ? ` data-text="${fixed ?? langs[0]}"` : ''}>
+/**
+ * The one rule of choosing a language, for every page of the site: the language of the last address with a language in this tab,
+ * then the browser's list; who reads Russian or Ukrainian gets Belarusian where a page does not have their language; when nothing matches, English.
+ */
+const reader = `const reader=(()=>{let last;try{last=sessionStorage.lang}catch{}return[last,...(navigator.languages||[navigator.language])].filter(Boolean).map(l=>l.toLowerCase().split('-')[0]).flatMap(l=>l=='ru'||l=='uk'?[l,'be']:l)})(),speak=(...known)=>reader.find(l=>known.includes(l))||'en';`;
+/** An address with a language is remembered until the tab is closed; a page drawn in advance waits until it is opened. */
+const keep = (lang) => `{const keep=()=>{try{sessionStorage.lang='${lang}'}catch{}};document.prerendering?document.addEventListener('prerenderingchange',keep,{once:true}):keep()}`;
+const quoted = (list) => list.map((one) => `'${one}'`).join();
+const UI = ['be', 'en'];
+/**
+ * data-ui: the language of the interface; data-read: the reader's; data-text: the text that is shown; data-missing: the text is not in the reader's language.
+ * A list never shows another language (own), a post does.
+ */
+const say = ({ langs, fixed, ui, own, titles }) => {
+  let code = fixed ? keep(fixed) : '';
+  if (!ui || !fixed) code = `${reader}{const h=document.documentElement,d=h.dataset;${code}${ui ? '' : `d.ui=h.lang=speak(${quoted(UI)});`}`
+    + (fixed ? '' : `d.read=speak(${quoted(Object.keys(LANGS))});`)
+    + (fixed || !langs.length ? '' : own ? 'd.text=d.read;' : `d.text=reader.find(l=>[${quoted(langs)}].includes(l))||'${langs.includes('en') ? 'en' : langs[0]}';if(d.text!=d.read)d.missing='';`)
+    + (fixed || !titles ? '' : `document.title=${JSON.stringify(titles).replaceAll('<', '\\u003c')}[d.${own || !langs.length ? 'ui' : 'text'}];`) + '}';
+  return `<script>${code}</script>`;
+};
+const alternates = (path, langs) => (langs.length > 1 ? `${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}${path}/${l}">`).join('\n')}\n<link rel="alternate" hreflang="x-default" href="${site}${path || '/'}">\n` : '');
+/** The languages a page is in; without a fixed one the page itself marks the current. */
+const switcherFor = (path, langs, fixed, always) => {
+  if (langs.length < 2 && !always) return '';
+  const link = (l, kind = '') => `<a${kind} href="${path}/${l}" lang="${l}" hreflang="${l}">${LANGS[l]}</a>`;
+  const now = (l, kind = '') => `<span${kind} lang="${l}" aria-current="true">${LANGS[l]}</span>`;
+  return `<div class="langs">${langs.map((l) => (fixed ? (l === fixed ? now(l) : link(l)) : now(l, ` class="in-${l}"`) + link(l, ` class="not-${l}"`))).join('')}</div>`;
+};
+const page = ({ path, title, about, image, langs = [], fixed, own, titles, ui = UI.includes(fixed) ? fixed : undefined, head = '', switcher = '', body, foot = '', type = 'website', canonical = path }) => `<!DOCTYPE html>
+<html lang="${ui ?? 'be'}" data-ui="${ui ?? 'be'}"${langs.length ? ` data-text="${fixed ?? langs[0]}"` : ''} data-read="${fixed ?? langs[0] ?? 'be'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -242,8 +272,8 @@ ${image ? `<meta property="og:image" content="${site}/${image}">\n<meta name="tw
 <link rel="alternate" type="application/rss+xml" title="Алесь Кароза" href="/blog/feed.xml">
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
-${head}${ui ? '' : say(fixed ? [] : langs)}
-<style>${css}${langs.length > 1 && !fixed ? langs.map((l) => `html:not([data-text=${l}]) .in-${l}{display:none}`).join('') : ''}</style>
+${head}${say({ langs, fixed, ui, own, titles })}
+<style>${css}${langs.length && !fixed ? Object.keys(LANGS).map((l) => `html:not([data-text=${l}]) .in-${l},[data-text=${l}] .not-${l}${own ? '' : `,html:not([data-read=${l}]) .for-${l}`}{display:none!important}`).join('') : ''}</style>
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog*"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
@@ -264,16 +294,20 @@ const when = ({ published, written }) => {
   if (sameDay) return `<span>${time(published)}${written ? place(written[0]) : ''}</span>`;
   return `<span>${both('Напісана', 'Written')} ${written.map((w) => time(w.date) + place(w)).join(` ${both('і', 'and')} `)}</span><br><span>${both('Апублікавана', 'Published')} ${time(published)}</span>`;
 };
-const tagLinks = (list) => list.map((tag) => `<li><a href="/blog/${tag}">${both(esc(tags[tag].be), esc(tags[tag].en))}</a></li>`).join('');
+const inLang = (lang) => posts.filter((post) => post.texts.some((text) => text.lang === lang));
+const count = (tag, lang) => inLang(lang).filter((post) => post.tags.includes(tag)).length;
+const tagLinks = (list, lang) => list.filter((tag) => count(tag, lang)).map((tag) => `<li><a href="/blog/${tag}">${both(esc(tags[tag].be), esc(tags[tag].en))}</a></li>`).join('');
 
 const pages = new Map();
+/** Said only to a reader of another language. */
+const only = (langs) => `<p class="only">${both(`Гэты допіс ёсць толькі ${langs.map((l) => IN[l][0]).join(' і ')}.`, `This post is only available ${langs.map((l) => IN[l][1]).join(' and ').replaceAll(' and in ', ' and ')}.`)}</p>`;
 const article = (post, text, i, alone) => {
   const { slug } = post;
   const short = !text.title && text.body.replace(/!\[.*/g, '').length < 500;
   const title = text.title
     ? `<h1${text.title.length > 48 ? ' class="long"' : ''}>${nice(esc(text.title))}</h1>`
     : `<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">${esc(text.name)}</h1>`;
-  return `<article class="post in-${text.lang}${short ? ' short' : ''}"><p class="when">${when(text)}${text.translated ? translation(text.translated) : ''}</p><div lang="${text.lang}">${title}
+  return `<article class="post in-${text.lang}${short ? ' short' : ''}">${alone ? '' : only(post.texts.map((one) => one.lang))}<p class="when">${when(text)}${text.translated ? translation(text.translated) : ''}</p><div lang="${text.lang}">${title}
 <div class="text">${html(slug, text.body, alone || !i).trim()}</div></div></article>`;
 };
 
@@ -284,99 +318,129 @@ for (const post of posts) {
     for (const name of [...named, ...(text.cover ? [text.cover] : [])]) pictures.set(`${slug}/${name}`, await smaller(slug, name));
   }
   const langs = texts.map((text) => text.lang);
-  const next = nextTo(post);
-  const cards = async (fixed) => (await Promise.all(next.map(async ({ post: other, part }, i) => {
-    // The same language as this page has, or else Belarusian or English, as the interface does.
-    const same = fixed && other.texts.length > 1 && other.texts.find((text) => text.lang === fixed);
-    const main = same || other.first;
-    const english = !same && other.texts.length > 1 && other.texts.find((text) => text.lang === 'en');
-    const words = (text, kind) => `<div${kind ? ` class="${kind}"` : ''} lang="${text.lang}"><h3><a href="/blog/${other.slug}${same ? `/${fixed}` : ''}">${nice(esc(text.name))}</a></h3>${!i && text.title && text.lead ? `<p>${nice(esc(text.lead))}</p>` : ''}</div>`;
+  const cards = async (lang) => (await Promise.all(nextTo(post, lang).map(async ({ post: other, part }, i) => {
+    const text = other.texts.find((one) => one.lang === lang);
     let cover = '';
-    if (main.cover && !i) {
-      const p = await smaller(other.slug, main.cover);
+    if (text.cover && !i) {
+      const p = await smaller(other.slug, text.cover);
       cover = img(p, { sizes: '(max-width: 720px) calc(100vw - 40px), 490px', style: `aspect-ratio:1/${Math.min(1.1, Math.max(0.5, p.height / p.width)).toFixed(3)}` });
-    } else if (main.cover) {
-      const small = await card(other.slug, main.cover);
+    } else if (text.cover) {
+      const small = await card(other.slug, text.cover);
       cover = `<img src="/${small.file}" width="480" height="${small.tall}" alt="" loading="lazy" decoding="async">`;
     }
     const label = part ? `<b>${part === 'later' ? both('Працяг', 'What came next') : both('Раней', 'Earlier')}</b> ` : '';
-    return `<article class="card">${cover}${english ? words(main, 'be') + words(english, 'en') : words(main)}<footer>${label}${time(main.published)}</footer></article>`;
+    return `<article class="card">${cover}<div lang="${lang}"><h3><a href="/blog/${other.slug}">${nice(esc(text.name))}</a></h3>${!i && text.title && text.lead ? `<p>${nice(esc(text.lead))}</p>` : ''}</div><footer>${label}${time(text.published)}</footer></article>`;
   }))).join('');
-  const after = async (fixed) => `<ul class="tags">${tagLinks(post.tags)}</ul>
-<aside class="next"><h2>${both('Далей', 'Read next')}</h2><div class="cards">${await cards(fixed)}</div></aside>`;
-  const alternate = langs.length > 1 ? `${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}/blog/${slug}/${l}">`).join('\n')}\n<link rel="alternate" hreflang="x-default" href="${site}/blog/${slug}">\n` : '';
+  const after = async (lang) => `<div class="for-${lang}"><ul class="tags">${tagLinks(post.tags, lang)}</ul>
+<aside class="next"><h2>${both('Далей', 'Read next')}</h2><div class="cards">${await cards(lang)}</div></aside></div>`;
+  const afters = Object.fromEntries(await Promise.all(Object.keys(LANGS).map(async (lang) => [lang, await after(lang)])));
   const make = async (fixed) => {
     const shown = fixed ? texts.filter((text) => text.lang === fixed) : texts;
     const main = shown[0];
     const path = `/blog/${slug}${fixed ? `/${fixed}` : ''}`;
-    const switcher = langs.length > 1 ? `<div class="langs">${langs.map((l) => (fixed
-      ? (l === fixed ? `<span lang="${l}">${LANGS[l]}</span>` : `<a href="/blog/${slug}/${l}" lang="${l}" hreflang="${l}">${LANGS[l]}</a>`)
-      : `<span class="in-${l}" lang="${l}">${LANGS[l]}</span>${langs.filter((x) => x !== l).length ? `<a class="not-${l}" href="/blog/${slug}/${l}" lang="${l}" hreflang="${l}">${LANGS[l]}</a>` : ''}`)).join('')}</div>` : '';
     const data = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: main.name, inLanguage: main.lang, datePublished: main.published, ...(main.written && { dateCreated: main.written.at(-1).date }), author: { '@type': 'Person', name: 'Aleś Karoza', url: `${site}/` }, ...(main.cover && { image: `${site}/posts/${slug}/${main.cover}` }) };
-    const hide = langs.length > 1 && !fixed ? `<style>${langs.map((l) => `[data-text=${l}] .not-${l}{display:none!important}`).join('')}</style>\n` : '';
     pages.set(path, page({
-      path, langs, fixed, type: 'article', title: main.name, about: main.lead, image: main.cover && `posts/${slug}/${main.cover}`,
-      head: `${alternate}<meta property="article:published_time" content="${main.published}">\n${hide}<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n`,
-      switcher, body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${await after(fixed)}</main>`, foot: blogFoot,
+      path, langs, fixed, type: 'article', titles: texts.length > 1 && Object.fromEntries(texts.map((text) => [text.lang, text.name])), title: main.name, about: main.lead, image: main.cover && `posts/${slug}/${main.cover}`,
+      head: `${alternates(`/blog/${slug}`, langs)}<meta property="article:published_time" content="${main.published}">\n<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n`,
+      switcher: switcherFor(`/blog/${slug}`, langs, fixed), body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${fixed ? afters[fixed] : Object.values(afters).join('\n')}</main>`, foot: blogFoot,
     }));
   };
   await make();
   if (langs.length > 1) for (const lang of langs) await make(lang);
 }
 
-const count = (tag) => posts.filter((post) => post.tags.includes(tag)).length;
-const years = [...new Set(posts.map((post) => post.published.slice(0, 4)))];
-const row = async (post, i) => {
-  const { slug, first } = post;
-  const big = post.tags.includes('articles') && first.cover;
-  const small = first.cover && !big && await thumb(slug, first.cover);
-  const cover = first.cover ? (big ? img(pictures.get(`${slug}/${first.cover}`), { eager: i === 0 }) : small && `<img src="/${small.file}" width="264" height="${small.tall}" alt=""${i < 3 ? '' : ' loading="lazy" decoding="async"'}>`) : '';
-  const link = (text) => `<a href="/blog/${slug}">${nice(esc(text))}</a>`;
-  // A post in several languages shows its opening in Belarusian or English, as the interface does.
-  const english = post.texts.length > 1 && post.texts.find((text) => text.lang === 'en');
-  const words = (text) => (text.title ? `<h3>${link(text.title)}</h3><p>${nice(esc(text.lead))}</p>` : `<p class="say">${link(text.lead || text.name)}</p>`);
-  const text = english ? `<div class="be" lang="${first.lang}">${words(first)}</div><div class="en" lang="en">${words(english)}</div>` : `<div lang="${first.lang}">${words(first)}</div>`;
-  const other = !english && first.lang !== 'be' ? ` <span class="in">· ${both(...IN[first.lang])}</span>` : '';
-  return `<article class="item${cover ? (big ? ' big' : ' thumb') : ''}">${big ? cover : ''}<div>${text}<footer>${time(first.published, false)}${other}</footer></div>${big ? '' : cover}</article>`;
+const row = async (post, lang, i) => {
+  const { slug } = post;
+  const text = post.texts.find((one) => one.lang === lang);
+  const big = post.tags.includes('articles') && text.cover;
+  const small = text.cover && !big && await thumb(slug, text.cover);
+  const cover = text.cover ? (big ? img(pictures.get(`${slug}/${text.cover}`), { eager: i === 0 }) : `<img src="/${small.file}" width="264" height="${small.tall}" alt=""${i < 3 ? '' : ' loading="lazy" decoding="async"'}>`) : '';
+  const link = (words) => `<a href="/blog/${slug}">${nice(esc(words))}</a>`;
+  const words = text.title ? `<h3>${link(text.title)}</h3><p>${nice(esc(text.lead))}</p>` : `<p class="say">${link(text.lead || text.name)}</p>`;
+  return `<article class="item${cover ? (big ? ' big' : ' thumb') : ''}">${big ? cover : ''}<div><div lang="${lang}">${words}</div><footer>${time(text.published, false)}</footer></div>${big ? '' : cover}</article>`;
 };
-const list = async (path, be, en, shown, current) => {
+/** A list for each language holds only the posts in it: the plain address has all the lists and shows the reader's. */
+const list = async (path, be, en, fits) => {
+  const current = path.slice('/blog'.length);
+  const published = (post, lang) => post.texts.find((text) => text.lang === lang).published;
+  const shown = Object.fromEntries(Object.keys(LANGS).map((lang) => [lang, inLang(lang).filter((post) => fits(post, published(post, lang))).sort((a, b) => published(b, lang).localeCompare(published(a, lang)))]));
+  const langs = Object.keys(LANGS).filter((lang) => shown[lang].length);
   const link = (address, label) => `<li><a href="/blog${address}"${address === current ? ' aria-current="page"' : ''}>${label}</a></li>`;
-  const rest = Object.keys(tags).filter((tag) => !MAIN_TAGS.includes(tag) && count(tag)).sort((a, b) => count(b) - count(a) || a.localeCompare(b));
-  const nav = `<ul class="tags">${link('', both('Усё', 'All'))}${MAIN_TAGS.map((tag) => link(`/${tag}`, both(tags[tag].be, tags[tag].en))).join('')}</ul>
+  const main = async (lang, eager) => {
+    const used = Object.keys(tags).filter((tag) => count(tag, lang));
+    const rest = used.filter((tag) => !MAIN_TAGS.includes(tag)).sort((a, b) => count(b, lang) - count(a, lang) || a.localeCompare(b));
+    const years = [...new Set(inLang(lang).map((post) => published(post, lang).slice(0, 4)))].sort().reverse();
+    const nav = `<ul class="tags">${link('', both('Усё', 'All'))}${MAIN_TAGS.filter((tag) => used.includes(tag)).map((tag) => link(`/${tag}`, both(tags[tag].be, tags[tag].en))).join('')}</ul>
 <details><summary>${both('Іншыя тэмы і гады', 'More topics and years')}</summary><ul class="tags">${rest.map((tag) => link(`/${tag}`, both(esc(tags[tag].be), esc(tags[tag].en)))).join('')}</ul><ul class="tags">${years.map((year) => link(`/${year}`, year)).join('')}</ul></details>`;
-  let year = '';
-  const rows = [];
-  for (const [i, post] of shown.entries()) {
-    const y = post.published.slice(0, 4);
-    if (y !== year) { year = y; if (current !== `/${y}`) rows.push(`<h2 class="year">${y}</h2>`); }
-    rows.push(await row(post, i));
-  }
-  const cover = shown.find((post) => post.first.cover);
-  for (const ui of path === '/blog' ? [undefined, 'be', 'en'] : [undefined]) {
-    pages.set(path + (ui ? `/${ui}` : ''), page({
-      path: path + (ui ? `/${ui}` : ''), ui, canonical: path, title: path === '/blog' ? (ui === 'en' ? 'Aleś Karoza’s blog' : 'Блог Алеся Карозы') : `${be} · Алесь Кароза`,
-      image: cover && `posts/${cover.slug}/${cover.first.cover}`,
-      body: `<main class="list"><h1>${both(esc(be), esc(en))}</h1>${nav}\n${rows.join('\n')}</main>`, foot: blogFoot,
+    let year = '';
+    const rows = [];
+    for (const [i, post] of shown[lang].entries()) {
+      const y = published(post, lang).slice(0, 4);
+      if (y !== year) { year = y; if (current !== `/${y}`) rows.push(`<h2 class="year">${y}</h2>`); }
+      rows.push(await row(post, lang, eager ? i : Infinity));
+    }
+    if (!rows.length) rows.push(`<p class="only">${both(`Тут няма допісаў ${IN[lang][0]}.`, `There are no posts ${IN[lang][1]} here.`)} ${langs.map((l) => `<a href="${path}/${l}">${both(`Паказаць ${IN[l][0]}`, `Show those ${IN[l][1]}`)}</a>`).join(' ')}</p>`);
+    return `<main class="list in-${lang}"><h1>${both(esc(be), esc(en))}</h1>${nav}\n${rows.join('\n')}</main>`;
+  };
+  const titles = current ? { be: `${be} · Алесь Кароза`, en: `${en} · Aleś Karoza` } : { be: 'Блог Алеся Карозы', en: 'Aleś Karoza’s blog' };
+  for (const fixed of [undefined, ...langs]) {
+    const lang = fixed ?? langs[0];
+    const { slug, texts } = shown[lang].find((post) => post.texts.find((text) => text.lang === lang).cover) ?? {};
+    pages.set(path + (fixed ? `/${fixed}` : ''), page({
+      path: path + (fixed ? `/${fixed}` : ''), canonical: path + (fixed && langs.length > 1 ? `/${fixed}` : ''), langs, fixed, own: true, titles, title: titles[lang] ?? titles.en,
+      image: slug && `posts/${slug}/${texts.find((text) => text.lang === lang).cover}`, head: alternates(path, langs), switcher: switcherFor(path, langs, fixed, !fixed),
+      body: fixed ? await main(fixed, true) : (await Promise.all(Object.keys(LANGS).map((l) => main(l, l === lang)))).join('\n'), foot: blogFoot,
     }));
   }
 };
-await list('/blog', 'Блог', 'Blog', posts, '');
-for (const [tag, { be, en }] of Object.entries(tags)) if (count(tag)) await list(`/blog/${tag}`, be, en, posts.filter((post) => post.tags.includes(tag)), `/${tag}`);
-for (const year of years) await list(`/blog/${year}`, year, year, posts.filter((post) => post.published.startsWith(year)), `/${year}`);
+await list('/blog', 'Блог', 'Blog', () => true);
+for (const [tag, { be, en }] of Object.entries(tags)) if (using(tag)) await list(`/blog/${tag}`, be, en, (post) => post.tags.includes(tag));
+for (const year of new Set(posts.flatMap((post) => post.texts.map((text) => text.published.slice(0, 4))))) await list(`/blog/${year}`, year, year, (post, published) => published.startsWith(year));
 
 // The lab: every experiment is a page of its own, lab/<address>.html, with its picture in lab/<address>/cover.webp
 
 const experiments = JSON.parse(read('lab/experiments.json'));
 const experiment = async ({ address, published, be, en }, i) => {
+  if (LANGS[address]) fail(`lab/experiments.json: the address "${address}" belongs to a language`);
   const file = `lab/${address}/cover.webp`;
   for (const need of [`lab/${address}.html`, file]) if (!existsSync(at(need))) fail(`lab/experiments.json: ${need} is missing`);
   const words = (lang, { title, lead }) => `<div class="${lang}" lang="${lang}"><h3><a href="/lab/${address}">${nice(esc(title))}</a></h3><p>${nice(esc(lead))}</p></div>`;
   return `<article class="item big">${img({ file, ...await size(file) }, { eager: !i })}<div>${words('be', be)}${words('en', en)}<footer>${time(published)}</footer></div></article>`;
 };
-pages.set('/lab', page({
-  path: '/lab', title: 'Лабараторыя · Алесь Кароза', image: `lab/${experiments[0].address}/cover.webp`,
-  body: `<main class="list"><h1>${both('Лабараторыя', 'Lab')}</h1>\n${(await Promise.all(experiments.map(experiment))).join('\n')}</main>`,
+const labTitles = { be: 'Лабараторыя · Алесь Кароза', en: 'Lab · Aleś Karoza' };
+const labBody = `<main class="list"><h1>${both('Лабараторыя', 'Lab')}</h1>\n${(await Promise.all(experiments.map(experiment))).join('\n')}</main>`;
+for (const fixed of [undefined, ...UI]) {
+  const path = `/lab${fixed ? `/${fixed}` : ''}`;
+  pages.set(path, page({ path, fixed, titles: labTitles, title: labTitles[fixed ?? 'be'], image: `lab/${experiments[0].address}/cover.webp`, head: alternates('/lab', UI), body: labBody }));
+}
+
+// Pages made by hand get the rule of choosing a language; the front page is also made in each language
+
+const byHand = new Map(['index.html', '404.html', 'lab/year-calendar.html'].map((file) => {
+  const text = read(file);
+  if (!/<script id="reader">.*?<\/script>/s.test(text)) fail(`${file}: <script id="reader"> is missing`);
+  return [file, text.replace(/<script id="reader">.*?<\/script>/s, () => `<script id="reader">${reader}</script>`)];
 }));
+for (const lang of UI) {
+  const other = UI.find((l) => l !== lang);
+  pages.set(`/${lang}`, byHand.get('index.html')
+    .replace(/<html lang="\w+">/, `<html lang="${lang}">`)
+    .replace(/<script id="reader">[\s\S]*?<\/script>\n<script>[\s\S]*?<\/script>/, () => `<script>${keep(lang)}</script>`)
+    .replace(new RegExp(`<main lang="${other}">[\\s\\S]*?</main>\\n`), '')
+    .replace(/(<title>|"og:title" content=")[^<"]*/g, `$1${lang === 'be' ? 'Алесь Кароза' : 'Aleś Karoza'}`)
+    .replace(/("og:url" content="|"canonical" href=")[^"]*/g, `$1${site}/${lang}`));
+}
+
+// On a page in one language links go to pages in the same language, where there are such
+
+for (const [path, text] of pages) {
+  const lang = /\/(\w\w)$/.exec(path)?.[1];
+  if (!LANGS[lang]) continue;
+  pages.set(path, text.replace(/<a ([^>]*)href="(\/[^"#]*)(?=["#])/g, (all, before, href) => {
+    const same = `${href === '/' ? '' : href}/${lang}`;
+    return pages.has(same) ? `<a ${before}href="${same}` : all;
+  }));
+}
 
 // Links from post to post have to lead somewhere
 
@@ -393,6 +457,7 @@ const feed = posts.slice(0, 20).map((post) => {
 });
 rmSync(at('blog'), { recursive: true, force: true });
 for (const [path, text] of pages) write(`${path.slice(1)}.html`, text);
+for (const [file, text] of byHand) if (text !== read(file)) write(file, text);
 write('blog/feed.xml', `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Алесь Кароза</title><link>${site}/blog</link><description>Блог Алеся Карозы</description><language>be</language><atom:link href="${site}/blog/feed.xml" rel="self" type="application/rss+xml"/>
 ${feed.join('\n')}
@@ -400,7 +465,7 @@ ${feed.join('\n')}
 `);
 write('sitemap.xml', `<?xml version="1.0" encoding="utf-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', ...[...pages.keys()].filter((path) => !/^\/blog\/(be|en)$/.test(path)), ...experiments.map(({ address }) => `/lab/${address}`)].map((path) => `<url><loc>${site}${path}</loc></url>`).join('\n')}
+${['/', ...[...pages].filter(([path, text]) => text.includes(`<link rel="canonical" href="${site}${path}"`)).map(([path]) => path), ...experiments.map(({ address }) => `/lab/${address}`)].map((path) => `<url><loc>${site}${path}</loc></url>`).join('\n')}
 </urlset>
 `);
 for (const slug of existsSync(at('img')) ? readdirSync(at('img')) : []) {
