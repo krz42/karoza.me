@@ -51,5 +51,9 @@
     <li><a href="https://karoza.notion.site/Ale-Karoza-8d94d4dcd2984392b98f566c2892deb3">CV</a></li>
   </ul>
 </main>
+<script>
+  // On a phone Telegram opens in its app, which t.me/s/… never does.
+  if (matchMedia('(pointer: coarse)').matches) for (const link of document.querySelectorAll('a[href^="https://t.me/s/"]')) link.href = link.href.replace('/s/', '/');
+</script>
 </body>
 </html>

@@ -11,6 +11,8 @@ The page at [karoza.me](https://karoza.me): a name and links, in Belarusian, Eng
 
 To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or later) and commit everything. GitHub Pages serves the files as they are.
 
+On a phone `t.me/s/…` on the front page and in short links becomes `t.me/…`, which opens the app; posts keep their links.
+
 ## Languages
 
 - An address with a language at the end (`/en`, `/blog/en`, `/blog/articles/en`, `/blog/30-things/pl`) shows that language, and the choice stays until the tab is closed. Without one the browser's list decides: the first language the page has; Russian and Ukrainian count as Belarusian where the page does not have them; when nothing matches, English

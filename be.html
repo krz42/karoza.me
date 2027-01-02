@@ -52,5 +52,9 @@
     <li><a href="https://www.goodreads.com/user/show/171907441">Goodreads</a></li>
   </ul>
 </main>
+<script>
+  // On a phone Telegram opens in its app, which t.me/s/… never does.
+  if (matchMedia('(pointer: coarse)').matches) for (const link of document.querySelectorAll('a[href^="https://t.me/s/"]')) link.href = link.href.replace('/s/', '/');
+</script>
 </body>
 </html>

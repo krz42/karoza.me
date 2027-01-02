@@ -53,6 +53,10 @@ for (const [, address] of readFileSync(join(root, 'index.html'), 'utf8').matchAl
 const page = (destination) => {
   const url = destination.replaceAll('&', '&amp;');
   const [light, dark] = backgrounds[new URL(destination).hostname] ?? ['#fff'];
+  // On a phone Telegram opens in its app, which t.me/s/… never does.
+  const go = destination.startsWith('https://t.me/s/')
+    ? `matchMedia('(pointer: coarse)').matches ? ${JSON.stringify(destination.replace('/s/', '/'))} : ${JSON.stringify(destination)}`
+    : JSON.stringify(destination);
   const style = `html { background: ${light}; }`
     + (dark ? ` @media (prefers-color-scheme: dark) { html { color-scheme: dark; background: ${dark}; } }` : '');
   return `<!DOCTYPE html>
@@ -64,7 +68,7 @@ ${mark}
 <title>Karoza</title>
 <link rel="canonical" href="${url}">
 <style>${style}</style>
-<script>location.replace(${JSON.stringify(destination)})</script>
+<script>location.replace(${go})</script>
 <noscript><meta http-equiv="refresh" content="0; url=${url}"></noscript>
 </head>
 <body>

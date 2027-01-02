@@ -15,6 +15,7 @@ const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const css = read('blog.css').replace(/\/\*.*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};,]) ?/g, '$1').trim();
 
 const LANGS = { be: 'Бел', en: 'Eng', pl: 'Pol' };
+const NAMES = { be: 'Беларуская', en: 'English', pl: 'Polski' };
 const ALL = Object.keys(LANGS);
 const IN = {
   be: { be: 'па-беларуску', en: 'in Belarusian', pl: 'po białorusku' },
@@ -256,12 +257,16 @@ const say = ({ langs, fixed, own, titles }) => {
   return `<script>${reader}{const h=document.documentElement,d=h.dataset;d.ui=h.lang=speak(${quoted(ALL)});${text}${title}}</script>`;
 };
 const alternates = (path, langs) => (langs.length > 1 ? `${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}${path}/${l}">`).join('\n')}\n<link rel="alternate" hreflang="x-default" href="${site}${path || '/'}">\n` : '');
-/** The languages a page is in; without a fixed one the page itself marks the current. */
+/** The languages a page is in; without a fixed one the page itself marks the current. Links on a wide screen, a list to choose from on a phone. */
 const switcherFor = (path, langs, fixed) => {
   if (langs.length < 2) return '';
   const link = (l, kind = '') => `<a${kind} href="${path}/${l}" lang="${l}" hreflang="${l}">${LANGS[l]}</a>`;
   const now = (l, kind = '') => `<span${kind} lang="${l}" aria-current="true">${LANGS[l]}</span>`;
-  return `<div class="langs">${langs.map((l) => (fixed ? (l === fixed ? now(l) : link(l)) : now(l, ` class="in-${l}"`) + link(l, ` class="not-${l}"`))).join('')}</div>`;
+  const links = langs.map((l) => (fixed ? (l === fixed ? now(l) : link(l)) : now(l, ` class="in-${l}"`) + link(l, ` class="not-${l}"`))).join('');
+  const name = fixed ? LANGS[fixed] : langs.map((l) => `<span class="in-${l}">${LANGS[l]}</span>`).join('');
+  // After a step back the list shows the language of the page again, not the one that was chosen.
+  return `<div class="langs">${links}</div><label class="lang">${name}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg><select aria-label="Мова · Language · Język" autocomplete="off">${langs.map((l) => `<option value="${l}" lang="${l}"${l === fixed ? ' selected' : ''}>${NAMES[l]}</option>`).join('')}</select></label>
+<script>{const s=document.querySelector('.lang select'),now=()=>s.value=document.documentElement.dataset.text;now();addEventListener('pageshow',now);s.onchange=()=>location.href='${path}/'+s.value}</script><noscript><style>.langs{display:flex!important}.lang{display:none!important}</style></noscript>`;
 };
 const page = ({ path, title, about, image, langs = [], fixed, own, titles, head = '', switcher = '', body, foot = '', type = 'website', canonical = path }) => `<!DOCTYPE html>
 <html lang="${fixed ?? 'be'}" data-ui="${fixed ?? 'be'}"${langs.length ? ` data-text="${fixed ?? langs[0]}"` : ''}>
