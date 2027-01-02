@@ -2,7 +2,7 @@
 date: 2023-07-03T12:02:00
 cover: 1.webp
 tags:
-  - thoughts
+  - observations
 related:
   - "[[stable-assets]]"
 ---

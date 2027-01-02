@@ -48,7 +48,7 @@ On a phone `t.me/s/…` on the front page and in short links becomes `t.me/…`,
   - `> [!info]` is set apart, `> [!question]- Title` opens under its title
   - a link to another post is `[words](../address/address.md)` or `[[address|words]]`; a link is words of the text that name what opens, or a short address like `windows93.net`, without `https://`, `www.`, parameters or a slash at the end
 - `make-blog.mjs`: makes `blog.html`, `blog/`, `img/`, the feed and `sitemap.xml` from `posts/`, and `lab.html`. It stops at a missing picture, an unknown tag or property, a link that shows a raw address, a link to a post that does not exist, or a photograph that says where it was taken
-  - A short post (up to 1000 characters, no headings) is whole in the lists; of a longer one there is the beginning, always to the end of a sentence
+  - A short post (up to 1000 characters and 4 pictures, no headings) is whole in the lists; of a longer one there is the beginning, always to the end of a sentence
   - A list is given by 20 posts, the next ones are at `/blog/be/2` and so on
   - `img/` holds lighter copies of pictures in AVIF and the small ones for the lists; `img/made.json` remembers what they were made from, so that only a changed picture is made again
 - `pictures.mjs`: sees whether the corners of a picture may be rounded: not with a thin frame, see-through corners or a drawing that reaches the edge, such as a flag

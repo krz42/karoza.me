@@ -1,6 +1,5 @@
 ---
 date: 2026-08-30T21:35:00
-timely: true
 related:
   - "[[pluribus]]"
   - "[[other-expanded-universes]]"

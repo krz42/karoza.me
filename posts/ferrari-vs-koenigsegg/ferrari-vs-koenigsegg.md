@@ -1,7 +1,6 @@
 ---
 date: 2026-08-15T13:44:00
 cover: 1.webp
-timely: true
 related:
   - "[[porsche-928-dashboard]]"
   - "[[fiat-500-speakers]]"

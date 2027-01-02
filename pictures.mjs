@@ -35,8 +35,12 @@ export const canRound = async (file) => {
   });
 };
 
-/** Whether the file holds the place where the photograph was taken: the tag GPSInfo in the first table of its EXIF. */
-export const saysWhere = (exif) => {
+/** The same for a video or a sound, by the names phones give to the place in it. */
+export const filmSaysWhere = (bytes) => ['\u00a9xyz', 'loci', 'location.ISO6709'].some((name) => bytes.subarray(0, 2e5).includes(name, 0, 'latin1') || bytes.subarray(-2e6).includes(name, 0, 'latin1'));
+
+/** Whether the file holds the place where the photograph was taken: the tag GPSInfo in the first table of its EXIF, or its words in XMP. */
+export const saysWhere = (exif, xmp) => {
+  if (xmp?.includes('GPSLatitude')) return true;
   if (!exif) return false;
   const tiff = exif.subarray(exif.toString('latin1', 0, 4) === 'Exif' ? 6 : 0);
   const little = tiff.toString('latin1', 0, 2) === 'II';

@@ -1,6 +1,5 @@
 ---
 date: 2024-04-01T12:03:00
-timely: true
 tags:
   - thoughts
 related:

@@ -6,14 +6,14 @@ import { dirname, join } from 'node:path';
 import { Marked } from 'marked';
 import sharp from 'sharp';
 import { parse } from 'yaml';
-import { canRound, saysWhere } from './pictures.mjs';
+import { canRound, filmSaysWhere, saysWhere } from './pictures.mjs';
 
 const root = import.meta.dirname;
 const site = 'https://karoza.me';
 const at = (...path) => join(root, ...path);
 const read = (...path) => readFileSync(at(...path), 'utf8');
 const write = (path, text) => { mkdirSync(dirname(at(path)), { recursive: true }); writeFileSync(at(path), text); };
-const fail = (message) => { console.error(`${message}. Nothing was changed.`); process.exit(1); };
+const fail = (message) => { console.error(`${message}. The pages were not changed.`); process.exit(1); };
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const css = read('blog.css').replace(/\/\*.*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};,]) ?/g, '$1').trim();
 
@@ -42,26 +42,54 @@ const words = (be, en, pl) => (be === en && en === pl ? be : Object.entries({ be
 const just = (lang, made) => made.replace(/<span class="(be|en|pl)" lang="\1">(.*?)<\/span>/g, (_, one, text) => (one === lang ? text : ''));
 const day = (iso, lang, year = true) => `${+iso.slice(8, 10)} ${MONTHS[lang][iso.slice(5, 7) - 1]}${year ? ` ${iso.slice(0, 4)}` : ''}`;
 /** Short words and dashes do not hang at the end or the start of a line. */
-const nice = (text) => text.replace(/ —/g, '\u00a0—').replace(/(^|[\s(«„“])([\p{L}]{1,2}) (?=\S)/gu, '$1$2\u00a0');
+const nice = (text) => text.replace(/ —/g, '\u00a0—').replace(/(?<=^|[\s(«„“])(\p{L}{1,2}) (?=\S)/gu, '$1\u00a0');
 
 // Posts
 
-/** What Obsidian writes by itself, [[a link]] and ![[a picture|its caption]], in ordinary Markdown; code stays as it is. */
+/** What Obsidian has of its own, [[a link]], ![[a picture|its caption|300]] and %%a comment%%, in ordinary Markdown; code stays as it is. */
 const ordinary = (text) => text.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((part, i) => (i % 2 ? part : part
-  .replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, name, said) => `![](<${name.split('/').at(-1)}>)${said && !/^\d+(x\d+)?$/.test(said) ? `\n*${said}*` : ''}`)
+  .replace(/%%[\s\S]*?%%/g, '')
+  .replace(/(!\[[^\]]*)\|\d+(?:x\d+)?(?=\])/g, '$1')
+  .replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, name, said) => `![](<${name.split('/').at(-1)}>)${said ? `\n*${said}*` : ''}`)
   .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, name, said) => `[${said ?? name}](${name.split('/').at(-1)}.md)`))).join('');
 const noteName = (link) => String(link).replace(/^\[\[(?:[^\]]*\/)?([^\]|#/]+)[^\]]*\]\]$/, '$1');
 const listOf = (value) => (value == null ? [] : [value].flat());
 
+const plain = new Marked({ gfm: true, breaks: true });
+const posterOf = (name) => name.replace(/\.mp4$/, '.webp');
+const nameIn = (href) => { try { return decodeURIComponent(href); } catch { return href; } };
+/** The pictures a text shows, the first pictures of its videos too. */
+const picturesIn = (body) => {
+  const names = [];
+  plain.walkTokens(plain.lexer(body), (token) => { if (token.type === 'image' && !token.href.endsWith('.m4a')) names.push(posterOf(nameIn(token.href))); });
+  return names;
+};
+/** The words of a piece of a text, without its marks and pictures. */
+const wordsOf = ({ type, text, tokens, items }) => (type === 'image' ? '' : type === 'br' ? ' ' : items ? items.map(wordsOf).join(' ') : tokens ? tokens.map(wordsOf).join('') : type === 'html' ? '' : text ?? '');
+const shows = (token) => token.type === 'image' || (token.type === 'link' && token.tokens.length === 1 && token.tokens[0].type === 'image');
+/** A paragraph as its lines; a line of pictures, and one in italics under it, is a caption, is left out by the plain text. */
+const linesOf = (tokens) => {
+  const lines = [[]];
+  for (const token of tokens) if (token.type === 'br') lines.push([]); else lines.at(-1).push(token);
+  // The spaces between pictures and around a caption are nothing; between words they are needed.
+  return lines.map((line) => {
+    const solid = line.filter((token) => token.type !== 'text' || token.text.trim());
+    return solid.every(shows) || solid.length === 1 ? solid : line;
+  }).filter((line) => line.length);
+};
+const isCaption = (line) => line.length === 1 && line[0].type === 'em';
 /** The text as plain paragraphs: without headings, pictures and their captions, callouts and code. */
-const paragraphsOf = (body) => body
-  .replace(/^\[?!\[(?:\\.|[^\]\\])*\]\((?:<[^>]*>|[^)]*)\)(?:\]\([^)]*\))?(?:\n\*.+\*(?=\n|$))?/gm, '')
-  .replace(/^#{1,6} .*$/gm, '').split(/\n{2,}/).map((block) => block.trim())
-  .filter((block) => block && !/^(```|---$|> \[!|<\/?\w+>$|https?:\S+$)/.test(block))
-  .map((block) => ({
-    list: /^([-*+]|\d+[.)]) /.test(block),
-    text: block.replace(/^> ?/gm, '').replace(/\[((?:\\.|[^\]\\])*)\]\((?:<[^>]*>|[^)]*)\)/g, '$1').replace(/(?<!\\)(\*\*|\*|~~|`)/g, '').replace(/\\(.)/g, '$1').replace(/\s+/g, ' ').trim(),
-  })).filter(({ text }) => text);
+const paragraphsOf = (body) => plain.lexer(body)
+  .filter(({ type, text }) => type === 'paragraph' || type === 'list' || (type === 'blockquote' && !text.startsWith('[!')))
+  .map((token) => {
+    let under = false;
+    const lines = token.type !== 'paragraph' ? [[token]] : linesOf(token.tokens).filter((line) => {
+      const left = line.every(shows) || (under && isCaption(line));
+      under = line.every(shows);
+      return !left;
+    });
+    return { list: token.type === 'list', text: lines.map((line) => line.map(wordsOf).join('')).join(' ').replace(/\s+/g, ' ').trim() };
+  }).filter(({ text }) => text && !/^https?:\S+$/.test(text));
 /** Sentences; a short word with a dot, like "г.", does not end one. */
 const sentencesOf = (text, lang) => {
   const made = [];
@@ -101,8 +129,11 @@ const firstWords = (paragraphs, lang) => {
   }
   return name.replace(/https?:\/\/\S+/g, '').trim().replace(/(?<!\.)[.,:;]$/, '');
 };
-/** A short post is shown whole in the lists. */
-const isShort = (body) => paragraphsOf(body).reduce((sum, { text }) => sum + text.length, 0) <= 1000 && !/^#{1,6} /m.test(body);
+/** A short post is shown whole in the lists: a screen or two of text, not an album. */
+const isShort = (body) => {
+  const tokens = plain.lexer(body);
+  return tokens.map(wordsOf).join('').length <= 1000 && picturesIn(body).length <= 4 && !tokens.some(({ type }) => type === 'heading');
+};
 
 /** A date in a post is the time in Warsaw. */
 const inWarsaw = (date) => {
@@ -123,6 +154,8 @@ const readText = (slug, file, known) => {
   const { date, written, cover, lead, translated } = about;
   if (!date) { console.log(`${where} has no date: a draft, not on the site`); return { about }; }
   if (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d)?)?$/.test(date)) fail(`${where}: a date is written like 2027-01-02T18:30:00`);
+  for (const one of listOf(written)) if (!/^\d{4}-\d\d-\d\d(, .+)?$/.test(one)) fail(`${where}: "written" is like 2026-02-22, Варшава-Урсус`);
+  if (translated && !IN[translated]) fail(`${where}: "translated" is a language: ${Object.keys(IN).join(', ')}`);
   const [, title, body] = /^(?:# (.+)\n*)?([\s\S]*)$/.exec(ordinary(text));
   return {
     about, title, body, translated, cover: cover && noteName(cover),
@@ -144,7 +177,8 @@ for (const { name: slug } of readdirSync(at('posts'), { withFileTypes: true }).f
   if (!files.includes(names[0])) fail(`posts/${slug}: ${names[0]} is missing`);
   const main = readText(slug, names[0], [...OF_TEXT, ...OF_POST]);
   if (!main.published) continue;
-  const { lang: mother = 'be', timely = false, tags: tagged, continues, related } = main.about;
+  const { lang, timely = false, tags: tagged, continues, related } = main.about;
+  const mother = lang ?? 'be';
   const post = { slug, timely, tags: listOf(tagged), continues: continues && noteName(continues), related: listOf(related).map(noteName) };
   for (const tag of post.tags) if (!tags[tag]) fail(`posts/${slug}: the tag "${tag}" is not in posts/tags.json`);
   if (!LANGS[mother]) fail(`posts/${slug}: "${mother}" is not a language of the site`);
@@ -226,6 +260,8 @@ const before = existsSync(at(KEPT)) ? JSON.parse(read(KEPT)) : {};
 const kept = {};
 const made = new Set([KEPT]);
 const pictures = new Map();
+const stems = new Map();
+for (const { slug } of posts) for (const name of readdirSync(at('posts', slug))) if (/\.(mp4|m4a)$/i.test(name) && filmSaysWhere(readFileSync(at('posts', slug, name)))) fail(`posts/${slug}/${name} says where it was taken, and everybody can download it; save it without that`);
 const MADE_OF = /\.(webp|jpe?g|png|avif|tiff?|gif)$/i;
 /** One file made from a picture; not made again while the picture is the same. */
 const copy = async (p, file, make) => {
@@ -239,15 +275,20 @@ const prepare = async (slug, name) => {
   const bytes = readFileSync(at(source));
   const hash = createHash('sha256').update(RECIPE).update(bytes).digest('hex').slice(0, 16);
   const stem = `img/${slug}/${name.replace(MADE_OF, '')}`;
+  if (stems.has(stem) && stems.get(stem) !== source) fail(`${source} and ${stems.get(stem)} differ only in the ending; give one of them another name`);
+  stems.set(stem, source);
   const p = { source, stem, changed: before[source]?.hash !== hash };
   let seen = before[source];
   if (p.changed) {
-    const { autoOrient: { width, height }, exif } = await sharp(bytes).metadata();
-    if (saysWhere(exif)) fail(`${source} says where it was taken, and everybody can download it; save it without that`);
-    // A file from a camera is too heavy to be shown as it is.
-    const ready = name.endsWith('.webp');
+    // If the build stops later, the copies made from now on have to be made again.
+    if (seen) { delete before[source]; write(KEPT, JSON.stringify(before)); }
+    const { autoOrient: { width, height }, exif, xmp, pages: frames } = await sharp(bytes).metadata();
+    if (saysWhere(exif, xmp)) fail(`${source} says where it was taken, and everybody can download it; save it without that`);
+    // A file from a camera is too heavy to be shown as it is; a moving picture is left alone.
+    const moves = frames > 1;
+    const ready = moves || name.endsWith('.webp');
     const shown = ready ? width : Math.min(width, 2000);
-    seen = { hash, file: ready ? source : `${stem}.webp`, width: shown, height: Math.round((height * shown) / width), round: await canRound(at(source)) };
+    seen = { hash, file: ready ? source : `${stem}.webp`, width: shown, height: Math.round((height * shown) / width), round: await canRound(at(source)), ...(moves && { copies: [] }) };
   }
   if (seen.file !== source) await copy(p, seen.file, (one) => one.resize(seen.width).webp({ quality: 84 }));
   const widths = seen.copies ?? [...[800, 1200].filter((one) => one * 1.2 < seen.width), seen.width];
@@ -277,21 +318,17 @@ const img = (p, { alt = '', sizes = COLUMN, eager = false, lazy = !eager, style 
 // Text
 
 /** A picture is a link to its file; blog.js opens it over the page. */
-const see = (p, lang, options) => `<a class="see" href="${url(p.file)}"${options.alt ? '' : ` aria-label="${{ be: 'Павялічыць карцінку', en: 'Enlarge the picture', pl: 'Powiększ obrazek' }[lang]}"`}${options.flex ? ` style="flex:${options.flex} 1 0"` : ''}>${img(p, options)}</a>`;
+const see = (p, lang, options) => `<a class="see" href="${url(p.file)}"${options.alt ? '' : ` aria-label="${{ be: 'Павялічыць карцінку', en: 'Enlarge the picture', pl: 'Powiększ obrazek' }[lang]}"`} style="${sizeOf(p)}${options.flex ? `;flex:${options.flex} 1 0` : ''}">${img(p, options)}</a>`;
+const sizeOf = ({ width, height }) => `--w:${width};--h:${height}`;
 const wide = ({ width, height }) => width >= 1000 && width / height > 1.25;
-const posterOf = (name) => name.replace(/\.mp4$/, '.webp');
-const plain = new Marked({ gfm: true, breaks: true });
-const nameIn = (href) => { try { return decodeURIComponent(href); } catch { return href; } };
-/** The pictures a text shows, the first pictures of its videos too. */
-const picturesIn = (body) => {
-  const names = [];
-  plain.walkTokens(plain.lexer(body), (token) => { if (token.type === 'image' && !token.href.endsWith('.m4a')) names.push(posterOf(nameIn(token.href))); });
-  return names;
-};
-/** A link to another note is a link to its post, and one to this site has no need of its name. */
-const address = (href) => {
+/** A link to another note is a link to its post, one to a file is to that file, and one to this site has no need of its name. */
+const address = (slug, href) => {
   const note = /^(?:[\w./-]*\/)?([a-z0-9-]+)(?:\.(?:be|en|pl))?\.md(#.*)?$/.exec(href);
-  return note ? `/blog/${note[1]}${note[2] ?? ''}` : href.startsWith(`${site}/`) ? href.slice(site.length) : href;
+  if (note) return `/blog/${note[1]}${note[2] ?? ''}`;
+  if (href.startsWith(`${site}/`)) return href.slice(site.length);
+  if (/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(href)) return href;
+  if (!existsSync(at('posts', slug, nameIn(href)))) fail(`posts/${slug}: a link leads to ${href}, which is not there`);
+  return url(`posts/${slug}/${nameIn(href)}`);
 };
 /**
  * `narrow`: in a list, where a picture is not wider than the text.
@@ -309,8 +346,8 @@ const html = (slug, body, { lang, eager = false, narrow = false, hidden = false 
     const p = pictures.get(`${slug}/${posterOf(nameIn(token.href))}`);
     const big = !narrow && wide(p);
     const options = { alt: token.text, eager: eagerly, sizes: big ? '(max-width: 1040px) calc(100vw - 40px), 1000px' : COLUMN };
-    const shown = video ? `<video controls playsinline preload="none" ${hidden ? 'data-' : ''}poster="${url(p.file)}" style="--w:${p.width};--h:${p.height}"${p.round ? ' class="round"' : ''} src="${file}"></video>`
-      : link ? `<a class="play" href="${esc(link)}">${img(p, options)}</a>` : see(p, lang, options);
+    const shown = video ? `<video controls playsinline preload="none" ${hidden ? 'data-' : ''}poster="${url(p.file)}" style="${sizeOf(p)}"${p.round ? ' class="round"' : ''} src="${file}"></video>`
+      : link ? `<a class="play" href="${esc(link)}" style="${sizeOf(p)}">${img(p, options)}</a>` : see(p, lang, options);
     return `<figure${big ? ' class="wide"' : ''}>${shown}${said}</figure>`;
   };
   // Rows of up to three or four; in a row every picture has the same height.
@@ -328,11 +365,11 @@ const html = (slug, body, { lang, eager = false, narrow = false, hidden = false 
     }).join('')}</div>`;
   };
   marked.use({
-    walkTokens(token) { if (token.type === 'link') token.href = address(token.href); },
+    walkTokens(token) { if (token.type === 'link') token.href = address(slug, token.href); },
     renderer: {
       text(token) { return token.tokens ? this.parser.parseInline(token.tokens) : nice(token.escaped ? token.text : esc(token.text)); },
       // A picture inside a line of text
-      image(token) { return img(pictureOf(token), { alt: token.text }); },
+      image(token) { return pictureOf(token) ? img(pictureOf(token), { alt: token.text }) : fail(`posts/${slug}: ${token.href} has to be on a line of its own, outside a list`); },
       // > [!info] is set apart, > [!question]- opens under its title.
       blockquote({ text, tokens }) {
         const [, folds, title] = /^\[!\w+\]([-+]?)[ \t]*(.*)/.exec(text) ?? [];
@@ -342,14 +379,12 @@ const html = (slug, body, { lang, eager = false, narrow = false, hidden = false 
       },
       // A line of pictures stands between the lines of text; a line in italics right under a picture is its caption.
       paragraph({ tokens }) {
-        const lines = [[]];
-        for (const token of tokens) if (token.type === 'br') lines.push([]); else if (token.type !== 'text' || token.text.trim()) lines.at(-1).push(token);
-        const shown = (token) => (token.type === 'image' ? { token } : token.type === 'link' && token.tokens.length === 1 && token.tokens[0].type === 'image' ? { token: token.tokens[0], link: token.href } : null);
+        const shown = (token) => (token.type === 'image' ? { token } : { token: token.tokens[0], link: token.href });
         const blocks = [];
-        for (const line of lines.filter((one) => one.length)) {
+        for (const line of linesOf(tokens)) {
           const last = blocks.at(-1);
-          if (line.every(shown)) { if (last?.parts) last.parts.push(...line.map(shown)); else blocks.push({ parts: line.map(shown) }); }
-          else if (last?.parts && line.length === 1 && line[0].type === 'em' && !last.parts.at(-1).caption) last.parts.at(-1).caption = this.parser.parseInline(line[0].tokens);
+          if (line.every(shows)) { if (last?.parts) last.parts.push(...line.map(shown)); else blocks.push({ parts: line.map(shown) }); }
+          else if (last?.parts && isCaption(line) && !last.parts.at(-1).caption) last.parts.at(-1).caption = this.parser.parseInline(line[0].tokens);
           else if (last?.text) last.text.push(line);
           else blocks.push({ text: [line] });
         }
@@ -434,7 +469,8 @@ const blogFoot = `<a href="/blog">${words('Усе допісы', 'All posts', 'W
 
 const time = (iso, year) => `<time datetime="${iso}">${words(...ALL.map((lang) => day(iso, lang, year)))}</time>`;
 /** A translated text says so. */
-const translation = (from) => `<br>${words(`Напісана ${IN[from].be}, пазней перакладзена на беларускую`, `Written ${IN[from].en}, later translated into Belarusian`, `Napisano ${IN[from].pl}, później przetłumaczono na białoruski`)}`;
+const INTO = { be: ['на беларускую', 'into Belarusian', 'na białoruski'], en: ['на англійскую', 'into English', 'na angielski'], pl: ['на польскую', 'into Polish', 'na polski'] };
+const translation = (from, into) => `<br>${words(`Напісана ${IN[from].be}, пазней перакладзена ${INTO[into][0]}`, `Written ${IN[from].en}, later translated ${INTO[into][1]}`, `Napisano ${IN[from].pl}, później przetłumaczono ${INTO[into][2]}`)}`;
 const when = ({ published, written }) => {
   const place = (w) => (w.place ? `, ${esc(w.place)}` : '');
   const sameDay = !written || (written.length === 1 && written[0].date === published.slice(0, 10));
@@ -457,11 +493,16 @@ const article = (post, text, i, alone) => {
     : `<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">${esc(text.name)}</h1>`;
   return `<article class="post in-${text.lang}${short ? ' short' : ''}">${alone ? '' : only(post.texts.map((one) => one.lang))}<div lang="${text.lang}">${title}
 <div class="text">${html(slug, text.body, { lang: text.lang, eager: alone || !i, hidden: !alone && i > 0 }).trim()}</div></div>
-<p class="when">${when(text)}${text.translated ? translation(text.translated) : ''}</p></article>`;
+<p class="when">${when(text)}${text.translated ? translation(text.translated, text.lang) : ''}</p></article>`;
 };
 
 const named = [...new Set(posts.flatMap(({ slug, texts }) => texts.flatMap(({ body, cover }) => [...picturesIn(body), ...(cover ? [cover] : [])].map((name) => `${slug}/${name}`))))];
 await Promise.all(Array.from({ length: 4 }, async () => { while (named.length) { const [slug, name] = named.pop().split('/'); await prepare(slug, name); } }));
+// Pictures of one size in one post are a series and have the same corners.
+for (const { slug } of posts) {
+  const series = Map.groupBy([...pictures].filter(([name]) => name.startsWith(`${slug}/`)).map(([, p]) => p), ({ width, height }) => `${width}×${height}`);
+  for (const some of series.values()) if (some.some(({ round }) => !round)) for (const p of some) p.round = false;
+}
 const coverOf = (post, text) => text.cover && pictures.get(`${post.slug}/${text.cover}`);
 
 for (const post of posts) {
@@ -499,9 +540,9 @@ const row = async (post, lang, i) => {
   const link = (label) => `<a href="/blog/${slug}">${label}</a>`;
   const p = coverOf(post, text);
   if (isShort(text.body)) {
-    // A cover that is not among the pictures of the text stands beside it.
-    const aside = p && !picturesIn(text.body).includes(text.cover);
-    return `<article class="item whole${aside ? ' thumb' : ''}"><div><div lang="${lang}">${text.title ? `<h3>${link(nice(esc(text.title)))}</h3>` : ''}<div class="text${text.title ? '' : ' say'}">${html(slug, text.body, { lang, eager: i === 0, narrow: true, hidden: i === Infinity }).trim()}</div></div><footer>${link(time(text.published, false))}</footer></div>${aside ? `<a href="/blog/${slug}" tabindex="-1" aria-hidden="true">${img(await thumb(p), { lazy: !(i < 3) })}</a>` : ''}</article>`;
+    // The cover of a text without pictures stands beside it.
+    const aside = p && !picturesIn(text.body).length;
+    return `<article class="item whole${aside ? ' thumb' : ''}">${aside ? `<a href="/blog/${slug}" tabindex="-1" aria-hidden="true">${img(await thumb(p), { lazy: !(i < 3) })}</a>` : ''}<div><div lang="${lang}">${text.title ? `<h3>${link(nice(esc(text.title)))}</h3>` : ''}<div class="text${text.title ? '' : ' say'}">${html(slug, text.body, { lang, eager: i === 0, narrow: true, hidden: i === Infinity }).trim()}</div></div><footer>${link(time(text.published, false))}</footer></div></article>`;
   }
   const big = p && post.tags.includes('articles');
   const cover = !p ? '' : big ? img(p, { eager: i === 0 }) : img(await thumb(p), { lazy: !(i < 3) });

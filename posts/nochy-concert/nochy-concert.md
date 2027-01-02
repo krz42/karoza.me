@@ -1,6 +1,5 @@
 ---
 date: 2026-10-05T22:03:00
-timely: true
 continues: "[[nochy-the-pacific-ocean]]"
 related:
   - "[[static-and-dynamic]]"

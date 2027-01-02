@@ -1,7 +1,6 @@
 ---
 date: 2026-06-16T16:15:00
 written: 2026-06-15, Варшава-Урсус
-timely: true
 tags:
   - thoughts
 continues: "[[wwdc-2025]]"

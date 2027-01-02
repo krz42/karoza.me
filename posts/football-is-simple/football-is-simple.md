@@ -1,6 +1,5 @@
 ---
 date: 2026-06-26T23:28:00
-timely: true
 related:
   - "[[good-games-sell]]"
 ---

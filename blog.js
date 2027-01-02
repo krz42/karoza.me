@@ -17,7 +17,7 @@
     const links = [...(link.closest('.post, .item') ?? document).querySelectorAll('a.see')];
     let now = links.indexOf(link), goal = now, timer, closing;
 
-    const slides = make('div', { className: 'slides' }, ...links.map((one) => {
+    const slides = make('div', { className: 'slides', tabIndex: -1 },...links.map((one) => {
       const small = one.querySelector('img');
       const [width, height] = [+small.getAttribute('width'), +small.getAttribute('height')];
       const picture = make('img', { alt: small.alt, draggable: false });
@@ -38,7 +38,7 @@
     const close = button('close', say('Закрыць', 'Close', 'Zamknij'), 'M5 5l14 14M19 5 5 19', () => leave());
     const place = make('p', { className: 'place' });
     place.setAttribute('aria-live', 'polite');
-    const view = make('dialog', { className: 'viewer', autofocus: true, ariaLabel: say('Карцінкі', 'Pictures', 'Obrazki') }, slides, ...(links.length > 1 ? [back, on, place] : []), close);
+    const view = make('dialog', { className: 'viewer', ariaLabel: say('Карцінкі', 'Pictures', 'Obrazki') }, slides, ...(links.length > 1 ? [back, on, place] : []), close);
 
     /** The picture of the page stands in until the whole one comes. */
     const load = (i) => {
@@ -115,6 +115,7 @@
     root.style.overflow = 'hidden';
     document.body.append(view);
     view.showModal();
+    close.focus();
     show(now);
     go(now, 'instant');
     addEventListener('resize', turned);
@@ -145,7 +146,7 @@
       const last = [...rows.querySelectorAll('.year')].at(-1)?.textContent;
       if (fresh[0].matches('.year') && fresh[0].textContent === last) fresh.shift();
       // A page without a language in its address keeps its links without it.
-      if (!LANGUAGE.test(location.pathname)) for (const one of fresh.flatMap((row) => [...row.querySelectorAll('a[href^="/blog"]')])) one.setAttribute('href', one.getAttribute('href').replace(LANGUAGE, ''));
+      if (!LANGUAGE.test(location.pathname.replace(/\/\d+$/, ''))) for (const one of fresh.flatMap((row) => [...row.querySelectorAll('a[href^="/blog"]')])) one.setAttribute('href', one.getAttribute('href').replace(LANGUAGE, ''));
       rows.append(...fresh);
       posters();
       const list = rows.parentNode.className;
