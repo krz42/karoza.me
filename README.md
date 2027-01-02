@@ -11,7 +11,7 @@ The page at [karoza.me](https://karoza.me): a name and links, in Belarusian, Eng
 
 To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or later) and commit everything. GitHub Pages serves the files as they are.
 
-On a phone `t.me/s/…` on the front page and in short links becomes `t.me/…`, which opens the app; posts keep their links.
+On a phone `t.me/s/…` on the front page and in short links becomes `t.me/…`, which opens the app (from the front page on Android at once, by an `intent:` link); posts keep their links.
 
 ## Languages
 
