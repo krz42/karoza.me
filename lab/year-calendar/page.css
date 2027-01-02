@@ -1,6 +1,6 @@
 /* One weight of Roboto Flex; what matters more or is on has more Grad, as on the sheet. */
 @font-face { font-family: Flex; src: url(/lab/year-calendar/type-latin.woff2) format("woff2"); font-display: fallback; unicode-range: U+20-FF, U+2013-2026; }
-@font-face { font-family: Flex; src: url(/lab/year-calendar/type-latin-ext.woff2) format("woff2"); font-display: fallback; unicode-range: U+100-17F; }
+@font-face { font-family: Flex; src: url(/lab/year-calendar/type-latin-ext.woff2) format("woff2"); font-display: fallback; unicode-range: U+100-24F; }
 @font-face { font-family: Flex; src: url(/lab/year-calendar/type-cyrillic.woff2) format("woff2"); font-display: fallback; unicode-range: U+400-4FF; }
 /* A quiet panel beside the sheet: one size of text, one height of controls (--high), one left and one right edge. The step is 4 px.
    Space divides the blocks, a soft fill says "this can be pressed", black is kept for the download. A finger gets bigger controls. */

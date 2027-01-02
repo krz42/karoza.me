@@ -1,10 +1,10 @@
-// Makes the public holidays for the year calendar: lab/year-calendar/holidays/<country>.json and countries.js.
+// Makes the public holidays for the year calendar: lab/year-calendar/holidays/<country>.json, countries.js and countries/<language>.json.
 // The data is the Python package "holidays": pip install holidays==0.111 && node make-holidays.mjs
 // Later years: change LAST. The time zones come from the system, /usr/share/zoneinfo.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LANGUAGES } from './lab/year-calendar/calendar.js';
+import { LANGUAGES, TAGS } from './lab/year-calendar/calendar.js';
 
 const FIRST = 2027;
 const LAST = 2035;
@@ -41,19 +41,31 @@ const zones = codes.map((code) => [code, [...country].filter(([, of]) => of === 
 // The long names of these say who governs the place, and are looked for under the wrong letter.
 const SHORT = ['HK', 'MO', 'MM', 'PS'];
 // Belarus as the United Nations write it, not "White Russia"; the rest as people of the language say and write it.
-const OWN = { es: { BY: 'Belarús', CI: 'Costa de Marfil' }, fr: { BY: 'Bélarus', VC: 'Saint-Vincent-et-les-Grenadines' }, pl: { CI: 'Wybrzeże Kości Słoniowej' } };
+const OWN = {
+  es: { BY: 'Belarús', CI: 'Costa de Marfil' },
+  fr: { BY: 'Bélarus', VC: 'Saint-Vincent-et-les-Grenadines' },
+  hu: { SZ: 'Eswatini' },
+  it: { BY: 'Belarus' },
+  lt: { SZ: 'Esvatinis' },
+  lv: { SH: 'Sv. Helēnas sala' },
+  pl: { CI: 'Wybrzeże Kości Słoniowej' },
+  pt: { BD: 'Bangladesh', BY: 'Belarus', CD: 'Congo (Kinshasa)', CG: 'Congo (Brazzaville)', CI: 'Costa do Marfim', KW: 'Kuwait', LI: 'Liechtenstein' },
+  sr: { CI: 'Obala Slonovače', NF: 'Ostrvo Norfolk', SZ: 'Esvatini', US: 'Sjedinjene Američke Države' },
+};
 // Ukrainian writes the islands of a territory with a small letter, and with a capital only in the name of a state.
 const TERRITORIES = ['AX', 'BM', 'KY', 'CC', 'FO', 'FK', 'MP', 'VI'];
 const write = (name, lang, code) => {
-  const plain = name.replaceAll('ʼ', '’').replace(/ - (.+)$/, ' ($1)'); // Congo - Kinshasa
+  const plain = name.replaceAll('ʼ', '’').replace(/ [-–] (.+)$/, ' ($1)'); // Congo - Kinshasa
   return lang === 'uk' && TERRITORIES.includes(code) ? plain.replace('Острови', 'острови') : plain;
 };
 // Sorted here, because not every browser knows the Belarusian alphabet or the Belarusian names.
 const list = (lang) => {
-  const [names, short] = ['long', 'short'].map((style) => new Intl.DisplayNames(lang, { type: 'region', style }));
-  return codes.map((code) => [code, write(OWN[lang]?.[code] ?? (SHORT.includes(code) ? short : names).of(code), lang, code)]).sort((a, b) => a[1].localeCompare(b[1], lang));
+  const [names, short] = ['long', 'short'].map((style) => new Intl.DisplayNames(TAGS[lang] ?? lang, { type: 'region', style }));
+  return codes.map((code) => [code, write(OWN[lang]?.[code] ?? (SHORT.includes(code) ? short : names).of(code), lang, code)]).sort((a, b) => a[1].localeCompare(b[1], TAGS[lang] ?? lang));
 };
-const text = (lang) => list(lang).map(([code, name]) => `    [${JSON.stringify(code)}, ${JSON.stringify(name)}],`).join('\n');
+rmSync(join(folder, 'countries'), { recursive: true, force: true });
+mkdirSync(join(folder, 'countries'));
+for (const lang of LANGUAGES) if (lang !== 'en') writeFileSync(join(folder, 'countries', `${lang}.json`), `${JSON.stringify(list(lang))}\n`);
 // Where a week starts on Sunday or Saturday (Unicode CLDR, as this Node has it); everywhere else on Monday. The Maldives start on Friday, Sunday is offered there.
 const firstDay = (code) => {
   const locale = new Intl.Locale(`en-${code}`);
@@ -65,9 +77,9 @@ if (codes.some((code) => ![1, 6, 7].includes(firstDay(code)))) throw new Error('
 writeFileSync(join(folder, 'countries.js'), `// Made by make-holidays.mjs. Do not edit.
 export const firstYear = ${FIRST};
 export const lastYear = ${LAST};
-export const countries = {
-${LANGUAGES.map((lang) => `  ${lang}: [\n${text(lang)}\n  ],`).join('\n')}
-};
+export const countries = [
+${list('en').map(([code, name]) => `  [${JSON.stringify(code)}, ${JSON.stringify(name)}],`).join('\n')}
+];
 export const weekStarts = { sat: '${starting(6)}', sun: '${starting(7)}' };
 export const zones = {
 ${zones.map(([code, its]) => `  ${code}: '${its.join(' ')}',`).join('\n')}

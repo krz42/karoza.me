@@ -142,23 +142,46 @@ export function styleOf(state, holidays, number) {
 
 const MONTHS = {
   be: 'Сту Лют Сак Кра Тра Чэр Ліп Жні Вер Кас Ліс Сне',
+  cs: 'Led Úno Bře Dub Kvě Čvn Čvc Srp Zář Říj Lis Pro',
   de: 'Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez',
+  et: 'Jaan Veebr Märts Apr Mai Juuni Juuli Aug Sept Okt Nov Dets',
   en: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec',
   es: 'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic',
   fr: 'Janv Févr Mars Avr Mai Juin Juil Août Sept Oct Nov Déc',
+  it: 'Gen Feb Mar Apr Mag Giu Lug Ago Set Ott Nov Dic',
+  lv: 'Jan Feb Mar Apr Mai Jūn Jūl Aug Sep Okt Nov Dec',
+  lt: 'Sau Vas Kov Bal Geg Bir Lie Rgp Rgs Spa Lap Gru',
+  hu: 'Jan Feb Már Ápr Máj Jún Júl Aug Szept Okt Nov Dec',
+  nl: 'Jan Feb Mrt Apr Mei Jun Jul Aug Sep Okt Nov Dec',
   pl: 'Sty Lut Mar Kwi Maj Cze Lip Sie Wrz Paź Lis Gru',
+  pt: 'Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez',
+  ro: 'Ian Feb Mar Apr Mai Iun Iul Aug Sep Oct Nov Dec',
+  sr: 'Jan Feb Mar Apr Maj Jun Jul Avg Sep Okt Nov Dec',
+  sv: 'Jan Feb Mar Apr Maj Jun Jul Aug Sep Okt Nov Dec',
   uk: 'Січ Лют Бер Кві Тра Чер Лип Сер Вер Жов Лис Гру',
 };
 export const WEEK = {
   be: 'Пн Аў Ср Чц Пт Сб Нд',
+  cs: 'Po Út St Čt Pá So Ne',
   de: 'Mo Di Mi Do Fr Sa So',
+  et: 'E T K N R L P',
   en: 'Mo Tu We Th Fr Sa Su',
   es: 'Lu Ma Mi Ju Vi Sa Do',
   fr: 'Lu Ma Me Je Ve Sa Di',
+  it: 'Lu Ma Me Gi Ve Sa Do',
+  lv: 'Pr Ot Tr Ce Pk Se Sv',
+  lt: 'Pr An Tr Kt Pn Št Sk',
+  hu: 'H K Sze Cs P Szo V',
+  nl: 'Ma Di Wo Do Vr Za Zo',
   pl: 'Pn Wt Śr Cz Pt So Nd',
+  pt: 'Seg Ter Qua Qui Sex Sáb Dom',
+  ro: 'Lu Ma Mi Jo Vi Sâ Du',
+  sr: 'Po Ut Sr Če Pe Su Ne',
+  sv: 'Må Ti On To Fr Lö Sö',
   uk: 'Пн Вт Ср Чт Пт Сб Нд',
 };
 export const LANGUAGES = Object.keys(WEEK);
+export const TAGS = { pt: 'pt-PT', sr: 'sr-Latn' }; // where two letters do not say enough: Portuguese of Portugal, Serbian in Latin letters
 const PT = 25.4 / 72;
 const CAP = 0.711; // the height of a digit, in the size of the type
 const DIGIT = words[0][0] / unitsPerEm;
