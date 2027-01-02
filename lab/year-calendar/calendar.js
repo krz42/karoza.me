@@ -141,7 +141,7 @@ export function styleOf(state, holidays, number) {
 }
 
 const MONTHS = {
-  be: 'Сту Лют Сак Кра Тра Чэр Ліп Жні Вер Кас Ліс Сне',
+  be: 'Сту Лют Сак Кра Май Чэр Ліп Жні Вер Кас Ліс Сне',
   'be-latn': 'Stu Lut Sak Kra Tra Čer Lip Žni Vier Kas Lis Śnie',
   cs: 'Led Úno Bře Dub Kvě Čvn Čvc Srp Zář Říj Lis Pro',
   de: 'Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez',
