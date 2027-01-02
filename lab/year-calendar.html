@@ -23,14 +23,25 @@
 <link rel="modulepreload" href="/lab/year-calendar/glyphs.js">
 <link rel="modulepreload" href="/lab/year-calendar/countries.js">
 <script id="reader">const reader=(()=>{let last;try{last=sessionStorage.lang}catch{}return[last,...(navigator.languages||[navigator.language])].filter(Boolean).map(l=>l.toLowerCase().split('-')[0]).flatMap(l=>l=='ru'||l=='uk'?[l,'be']:l)})(),speak=(...known)=>reader.find(l=>known.includes(l))||'en';</script>
+<noscript><style>#stage { display: none; } #controls .plain { display: block; }</style></noscript>
 <script type="module" src="/lab/year-calendar/page.js"></script>
 </head>
 <body>
 <header id="top"></header>
 <main id="stage"><svg id="sheet" role="application" tabindex="0"></svg><p id="said" role="status"></p></main>
-<form id="controls" autocomplete="off"></form>
+<form id="controls" autocomplete="off">
+<div class="plain">
+<h1>Printable yearly calendar</h1>
+<p>A whole year on one A2 sheet, as a PDF for a print shop. Choose the year, the language, the public holidays of a country and the days to mark. The calendar is drawn by JavaScript. Каляндар малюе JavaScript.</p>
+<p>A calendar can also be made by writing its address. For example, 2027 in English with the holidays of Poland and 14 February in bold:</p>
+<ul>
+<li>open it: <a href="/lab/year-calendar?year=2027&amp;lang=en&amp;thin=mon-fri&amp;bold=sat-sun,PL,02-14">https://karoza.me/lab/year-calendar?year=2027&amp;lang=en&amp;thin=mon-fri&amp;bold=sat-sun,PL,02-14</a></li>
+<li>download the PDF at once: <a href="/lab/year-calendar/download?year=2027&amp;lang=en&amp;thin=mon-fri&amp;bold=sat-sun,PL,02-14" rel="nofollow">https://karoza.me/lab/year-calendar/download?year=2027&amp;lang=en&amp;thin=mon-fri&amp;bold=sat-sun,PL,02-14</a></li>
+</ul>
+<p>All the parameters, with examples: <a href="/lab/year-calendar/README.md">https://karoza.me/lab/year-calendar/README.md</a></p>
+</div>
+</form>
 <footer id="bar"></footer>
 <div id="toast" role="status"></div>
-<noscript><p>The calendar is drawn by JavaScript, and it is turned off in this browser. A calendar can also be made by writing its address: <a href="/lab/year-calendar/README.md">karoza.me/lab/year-calendar/README.md</a>. Каляндар малюе JavaScript, а ён у гэтым браўзеры выключаны.</p></noscript>
 </body>
 </html>
