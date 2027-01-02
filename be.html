@@ -53,8 +53,13 @@
   </ul>
 </main>
 <script>
-  // On a phone Telegram opens in its app, which t.me/s/… never does.
-  if (matchMedia('(pointer: coarse)').matches) for (const link of document.querySelectorAll('a[href^="https://t.me/s/"]')) link.href = link.href.replace('/s/', '/');
+  // On a phone Telegram opens in its app, which t.me/s/… never does. Android goes there past the page t.me, or to that page when there is no app.
+  if (matchMedia('(pointer: coarse)').matches) for (const link of document.querySelectorAll('a[href^="https://t.me/s/"]')) {
+    const page = link.href.replace('/s/', '/');
+    link.href = /Android/.test(navigator.userAgent)
+      ? `intent://resolve?domain=${page.split('/').pop()}#Intent;scheme=tg;S.browser_fallback_url=${encodeURIComponent(page)};end`
+      : page;
+  }
 </script>
 </body>
 </html>
