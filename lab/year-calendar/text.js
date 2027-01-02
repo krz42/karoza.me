@@ -16,8 +16,8 @@ export const TEXT = {
   },
   'be-latn': {
     name: 'Biełaruskaja', short: 'Bieł', language: 'Mova', home: 'Aleś Karoza', title: (year) => `Kalandar na ${year} hod`, page: 'Kalandar na hod dla druku', year: 'Hod',
-    why: 'Nadrukuj kalandar u bližejšaj drukarni i adznačaj na im markieram dni naradžeńnia, vodpuski i pamiatnyja daty, zapisvaj usio važnaje. Kali hod skončycca, zastaniecca ŭspamin, nie horšy za fotaalbom.',
-    format: 'Farmat', vertical: 'Viertykalny', horizontal: 'Haryzantalny', quarters: 'Vodstup pamiž kvartałami', first: 'Pieršy dzień tydnia',
+    why: 'Nadrukuj kalandar u bližejšaj drukarni i adznačaj na im markieram dni naradžeńnia, vodpuski i pamiatnyja daty, zapisvaj usio važnaje. Kali hod skončycca, zastaniecca ŭspamin, nia horšy za fotaalbom.',
+    format: 'Farmat', vertical: 'Vertykalny', horizontal: 'Haryzantalny', quarters: 'Vodstup pamiž kvartałami', first: 'Pieršy dzień tydnia',
     week: 'Dni tydnia', holidays: 'Śviatočnyja dni', date: 'Dakładny dzień', every: 'Kožny … dzień',
     months: 'studzienia lutaha sakavika krasavika traŭnia červienia lipienia žniŭnia vieraśnia kastryčnika listapada śniežnia', on: (day, month) => `${day} ${month}`,
     weekdays: ['paniadziełak', 'aŭtorak', 'sierada', 'čaćvier', 'piatnica', 'subota', 'niadziela'],

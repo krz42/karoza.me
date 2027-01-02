@@ -1,9 +1,10 @@
 // Makes the public holidays for the year calendar: lab/year-calendar/holidays/<country>.json, countries.js and countries/<language>.json.
-// The data is the Python package "holidays": pip install holidays==0.111 && node make-holidays.mjs
+// The data is the Python package "holidays": pip install holidays==0.111 && npm install --no-save taraskevizer@11.1.1 && node make-holidays.mjs
 // Later years: change LAST. The time zones come from the system, /usr/share/zoneinfo.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tarask } from 'taraskevizer';
 import { LANGUAGES, TAGS } from './lab/year-calendar/calendar.js';
 
 const FIRST = 2027;
@@ -60,19 +61,10 @@ const write = (name, lang, code) => {
   return lang === 'uk' && TERRITORIES.includes(code) ? plain.replace('Острови', 'острови') : plain;
 };
 // Sorted here, because not every browser knows the Belarusian alphabet or the Belarusian names.
-// Belarusian in Latin letters, Łacinka: softness is written (śviaty, naradžeńnia), ł and l are two letters, an iotated vowel is ie after a consonant and je elsewhere.
-const LATIN = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', ж: 'ž', з: 'z', і: 'i', й: 'j', к: 'k', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ў: 'ŭ', ф: 'f', х: 'ch', ц: 'c', ч: 'č', ш: 'š', ы: 'y', э: 'e', е: 'e', ё: 'o', ю: 'u', я: 'a' };
-const SOFT = { с: 'ś', з: 'ź', ц: 'ć', н: 'ń' };
-const latin = (text) => text.replace(/[’ʼ'](?=[еёюя])/gi, '\u0001').replace(/[\u0001а-яёіўґ]/gi, (letter, at, all) => {
-  const low = letter.toLowerCase(), before = (all[at - 1] ?? '').toLowerCase(), after = all.slice(at + 1).toLowerCase();
-  let out = LATIN[low] ?? '';
-  if (low === 'л') out = /^(л?[еёюяіь])/.test(after) ? 'l' : 'ł';
-  else if ('еёюя'.includes(low)) out = (before === 'л' ? '' : /[бвгґджзйкмнпрстфхцчш]/.test(before) && before !== 'й' ? 'i' : 'j') + out;
-  else if (SOFT[low] && (after[0] === 'ь' || (low === 'н' ? /^н[еёюяіь]/ : low === 'ц' || before === 'д' ? /^в[еёюяіь]/ : /^([бвмпфнлсзц]|дз)[еёюяіь]/).test(after))) out = SOFT[low];
-  return letter === low ? out : out[0].toUpperCase() + out.slice(1);
-});
+// Łacinka goes with the classical spelling, so the names pass through the taraskevizer. Where it offers several, or stumbles, the name is given here.
+const LACINKA = { AF: 'Aŭhanistan', CI: 'Kot-d’Ivuar', DE: 'Niamieččyna', HU: 'Vuhorščyna', PR: 'Puerta-Ryka', SH: 'Vostraŭ Śviatoj Aleny', SK: 'Słavaččyna', TR: 'Tureččyna', VC: 'Sent-Vinsent i Hrenadziny', WF: 'Uolis i Futuna', XK: 'Kosava' };
 const list = (lang) => {
-  if (lang === 'be-latn') return list('be').map(([code, name]) => [code, latin(name)]).sort((a, b) => a[1].localeCompare(b[1], 'be-Latn'));
+  if (lang === 'be-latn') return list('be').map(([code, name]) => [code, LACINKA[code] ?? tarask(name, { abc: 'latin' })]).sort((a, b) => a[1].localeCompare(b[1], 'be-Latn'));
   const [names, short] = ['long', 'short'].map((style) => new Intl.DisplayNames(TAGS[lang] ?? lang, { type: 'region', style }));
   return codes.map((code) => [code, write(OWN[lang]?.[code] ?? (SHORT.includes(code) ? short : names).of(code), lang, code)]).sort((a, b) => a[1].localeCompare(b[1], TAGS[lang] ?? lang));
 };
