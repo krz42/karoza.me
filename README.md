@@ -14,7 +14,7 @@ To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or lat
 ## Languages
 
 - An address with a language at the end (`/en`, `/blog/en`, `/blog/articles/en`, `/blog/30-things/pl`) shows that language, and the choice stays until the tab is closed. Without one the browser's list decides: the first language the page has; Russian and Ukrainian count as Belarusian where the page does not have them; when nothing matches, English
-- Lists and "Read next" hold only posts in the reader's language. A post in another one opens by its address and says which languages it has
+- Lists and "Read next" hold only posts in the reader's language. A post in another one opens by its address and says which languages it has; a tag or a year without posts in the reader's language shows those in another one at once, with a note
 - The rule is written once, `reader` in `make-blog.mjs`; the build puts it into every page, also into `<script id="reader">` of the pages made by hand
 
 ## Lab

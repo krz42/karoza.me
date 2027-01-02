@@ -36,9 +36,7 @@ main:last-child { padding-bottom: 64px; }
 
 /* Said to a reader of another language */
 .only { margin: 0 0 24px; padding: 12px 16px; background: var(--soft); border-radius: 8px; font: 500 15px/1.45 var(--sans); }
-.only a { color: var(--link); text-decoration-color: currentColor; }
-.post .only { display: none; }
-[data-missing] .post .only { display: block; }
+html:not([data-missing]) .only { display: none; }
 .list .only { margin-top: 24px; }
 
 /* A post */
