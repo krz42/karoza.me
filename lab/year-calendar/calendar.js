@@ -302,3 +302,12 @@ export function pdf(sheet, styles, title) {
   file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${places.map((at) => `${String(at).padStart(10, '0')} 00000 n \n`).join('')}`;
   return `${file}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${start}\n%%EOF\n`;
 }
+
+// What the file is called: calendar-A2-2027-horizontal-be-poland-holidays.pdf, or -international.pdf without holidays.
+// `names` are the countries in English: [code, name].
+export function fileName({ year, format, lang, blocks }, names) {
+  const plain = (name) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+  const codes = [...new Set(blocks.flatMap(({ country }) => country ?? []))];
+  const whose = codes.length > 3 ? [`${codes.length}-countries`] : codes.map((code) => plain(names.find(([known]) => known === code)[1]));
+  return `calendar-A2-${year}-${format}-${lang}-${whose.length ? `${whose.join('-')}-holidays` : 'international'}.pdf`;
+}

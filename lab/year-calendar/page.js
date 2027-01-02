@@ -1,5 +1,5 @@
 import {
-  BLACK, EVERY, FORMATS, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekday, withYear, yearFor,
+  BLACK, EVERY, FORMATS, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fileName, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekday, withYear, yearFor,
 } from './calendar.js';
 import { countries, firstYear, lastYear, zones } from './countries.js';
 
@@ -453,7 +453,7 @@ $('bar').addEventListener('click', async ({ target }) => {
   if (abroad().some((code) => !loaded[code])) { render(); toast(t().failed); return; }
   const text = pdf(sheet, state.styles, t().title(state.year));
   const url = URL.createObjectURL(new Blob([Uint8Array.from(text, (character) => character.charCodeAt(0))], { type: 'application/pdf' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: `calendar-A2-${state.year}-${state.format}-${state.lang}.pdf` });
+  const link = Object.assign(document.createElement('a'), { href: url, download: fileName(state, countries.en) });
   document.body.append(link);
   link.click();
   link.remove();
