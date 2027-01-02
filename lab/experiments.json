@@ -9,6 +9,10 @@
     "en": {
       "title": "Year calendar for print",
       "lead": "A whole year on one A2 sheet, to mark birthdays, vacations and memorable dates with a marker. With public holidays, days of your own, and a file for a print shop."
+    },
+    "pl": {
+      "title": "Kalendarz roczny do druku",
+      "lead": "Cały rok na jednym arkuszu A2, żeby zaznaczać markerem urodziny, urlopy i pamiętne daty. Ze świętami, własnymi dniami i plikiem dla drukarni."
     }
   }
 ]

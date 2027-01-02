@@ -11,6 +11,7 @@
 <link rel="canonical" href="https://karoza.me/be">
 <link rel="alternate" hreflang="be" href="https://karoza.me/be">
 <link rel="alternate" hreflang="en" href="https://karoza.me/en">
+<link rel="alternate" hreflang="pl" href="https://karoza.me/pl">
 <link rel="alternate" hreflang="x-default" href="https://karoza.me/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>{const keep=()=>{try{sessionStorage.lang='be'}catch{}};document.prerendering?document.addEventListener('prerenderingchange',keep,{once:true}):keep()}</script>
@@ -36,7 +37,7 @@
   .own { font-weight: 800; }
   a:hover { color: var(--link); text-decoration-color: currentColor; }
   a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-  html[lang="en"] main[lang="be"], html[lang="be"] main[lang="en"] { display: none; }
+  html:not([lang="be"]) main[lang="be"], html:not([lang="en"]) main[lang="en"], html:not([lang="pl"]) main[lang="pl"] { display: none; }
 </style>
 </head>
 <body>

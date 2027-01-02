@@ -12,7 +12,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--back); color: var(--text); font: 19px/1.55 var(--serif); overflow-wrap: break-word; }
-[data-ui=be] .en, [data-ui=en] .be { display: none; }
+html:not([data-ui=be]) .be, html:not([data-ui=en]) .en, html:not([data-ui=pl]) .pl { display: none; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 2px; }
 img, video { display: block; max-width: 100%; height: auto; background: var(--soft); }
 a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .2em; }
@@ -26,7 +26,7 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 800; letter-spacing: -.025em
 .top a, .langs span { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .top nav { display: flex; gap: 20px; }
 .top nav a:first-child { font-weight: 700; }
-.langs { display: flex; gap: 2px; margin-right: -10px; }
+.langs { display: flex; gap: 2px; margin: 0 -10px 0 -8px; }
 .langs a, .langs span { min-width: 44px; padding: 0 8px; justify-content: center; }
 .langs a { color: var(--quiet); }
 .langs a:hover { color: var(--link); }

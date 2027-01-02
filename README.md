@@ -1,11 +1,11 @@
 # karoza.me
 
-The page at [karoza.me](https://karoza.me): a name and links, in Belarusian or English by the browser's language. The blog is at [karoza.me/blog](https://karoza.me/blog), experiments at [karoza.me/lab](https://karoza.me/lab). Other addresses, such as `karoza.me/gh`, redirect.
+The page at [karoza.me](https://karoza.me): a name and links, in Belarusian, English or Polish by the browser's language. The blog is at [karoza.me/blog](https://karoza.me/blog), experiments at [karoza.me/lab](https://karoza.me/lab). Other addresses, such as `karoza.me/gh`, redirect.
 
 - [`LINKS.md`](LINKS.md): every redirect, destination and aliases
 - `make-links.mjs`: makes two equal pages for each alias in `LINKS.md`, `gr.html` for `/gr` and `gr/index.html` for `/gr/`; it also holds the background color of each site, shown on the way there
 - `index.html`: the page; `make-links.mjs` stops if it links to an address that `LINKS.md` does not have
-- `be.html`, `en.html`: the same page in one language, made from `index.html` by `make-blog.mjs`
+- `be.html`, `en.html`, `pl.html`: the same page in one language, made from `index.html` by `make-blog.mjs`
 - `404.html`: repairs an address with a slash, capitals or an unknown language at the end; any other gets "No such page"
 - `CNAME`: the domain for GitHub Pages
 
@@ -29,7 +29,7 @@ To change a redirect, edit `LINKS.md`, run `node make-links.mjs` (Node 22 or lat
   - `"translated": "ru"` beside a language: the text was written in Russian and translated later; readers see a note under the date
   - `"continues": "<address>"`: the earlier post whose story this one goes on with; readers see "What came next" under one and "Earlier" under the other
   - `"related": ["<address>"]`: posts close to it, for both sides; the rest of "Read next" is found by rare words and tags
-- `posts/tags.json`: the address of each tag and its name in Belarusian and English
+- `posts/tags.json`: the address of each tag and its name in Belarusian, English and Polish
 - `make-blog.mjs`: makes `blog.html`, `blog/`, `img/` (smaller pictures), the feed and `sitemap.xml` from `posts/`, and `lab.html`; it stops at a missing picture, an unknown tag, a link that shows a raw address or a link to a post that does not exist
 - `blog.css`: the look, put inside every page
 - `fonts/`: Inter and Literata, only the letters used here, under the [SIL Open Font License](fonts/LICENSE.txt)

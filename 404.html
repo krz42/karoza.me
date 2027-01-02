@@ -13,15 +13,13 @@
   const path = location.pathname;
   const tidy = path.toLowerCase().replace(/(\/index)?(\.html)?\/*$/, '') || '/';
   const asked = /\/(be|en|pl)$/.exec(path)?.[1];
-  const better = tidy !== path ? tidy : path.replace(/\/[a-z]{2}$/, '') || (asked && '/');
+  const better = tidy !== path ? tidy : path.replace(/\/[a-z]{2}$/, '');
   if (better && better !== path) {
     if (asked) try { sessionStorage.lang = asked; } catch {}
     location.replace(better + location.search + location.hash);
   }
-  if (speak('be', 'en') === 'en') {
-    document.documentElement.lang = 'en';
-    document.title = 'No such page';
-  }
+  const lang = document.documentElement.lang = speak('be', 'en', 'pl');
+  if (lang !== 'be') document.title = lang === 'pl' ? 'Nie ma takiej strony' : 'No such page';
 </script>
 <style>
   @font-face { font-family: Inter; src: url(/fonts/inter.woff2) format("woff2"); font-weight: 500 800; font-display: fallback; }
@@ -31,11 +29,12 @@
   h1 { margin: 0 0 1.5rem; font-size: clamp(2.25rem, 9vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.04em; }
   a { display: inline-block; padding: .5rem 0; margin-right: 1.5rem; color: var(--link); text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: .25em; }
   a:hover { text-decoration-thickness: 2px; }
-  html[lang="en"] main[lang="be"], html[lang="be"] main[lang="en"] { display: none; }
+  html:not([lang="be"]) main[lang="be"], html:not([lang="en"]) main[lang="en"], html:not([lang="pl"]) main[lang="pl"] { display: none; }
 </style>
 </head>
 <body>
 <main lang="be"><h1>Няма такой старонкі</h1><a href="/blog">Усе допісы</a><a href="/">Галоўная</a></main>
 <main lang="en"><h1>No such page</h1><a href="/blog">All posts</a><a href="/">Home page</a></main>
+<main lang="pl"><h1>Nie ma takiej strony</h1><a href="/blog">Wszystkie wpisy</a><a href="/">Strona główna</a></main>
 </body>
 </html>

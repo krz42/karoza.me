@@ -15,15 +15,24 @@ const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const css = read('blog.css').replace(/\/\*.*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};,]) ?/g, '$1').trim();
 
 const LANGS = { be: 'Бел', en: 'Eng', pl: 'Pol' };
-const IN = { en: ['па-англійску', 'in English'], pl: ['па-польску', 'in Polish'], ru: ['па-руску', 'in Russian'], be: ['па-беларуску', 'in Belarusian'] };
+const ALL = Object.keys(LANGS);
+const IN = {
+  be: { be: 'па-беларуску', en: 'in Belarusian', pl: 'po białorusku' },
+  en: { be: 'па-англійску', en: 'in English', pl: 'po angielsku' },
+  pl: { be: 'па-польску', en: 'in Polish', pl: 'po polsku' },
+  ru: { be: 'па-руску', en: 'in Russian', pl: 'po rosyjsku' },
+};
 const MONTHS = {
   be: 'студзеня лютага сакавіка красавіка траўня чэрвеня ліпеня жніўня верасня кастрычніка лістапада снежня'.split(' '),
   en: 'January February March April May June July August September October November December'.split(' '),
+  pl: 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia'.split(' '),
 };
 const MAIN_TAGS = ['articles', 'thoughts', 'observations', 'tips', 'design'];
 
-/** The same words in both languages of the interface; the page shows one of them. */
-const both = (be, en) => (be === en ? be : `<span class="be">${be}</span><span class="en" lang="en">${en}</span>`);
+/** The same words in every language of the interface; the page shows one of them. */
+const words = (be, en, pl) => (be === en && en === pl ? be : Object.entries({ be, en, pl }).map(([lang, text]) => `<span class="${lang}" lang="${lang}">${text}</span>`).join(''));
+/** What only readers of one language see keeps the words in it alone. */
+const just = (lang, made) => made.replace(/<span class="(be|en|pl)" lang="\1">(.*?)<\/span>/g, (_, one, text) => (one === lang ? text : ''));
 const day = (iso, lang, year = true) => `${+iso.slice(8, 10)} ${MONTHS[lang][iso.slice(5, 7) - 1]}${year ? ` ${iso.slice(0, 4)}` : ''}`;
 /** Short words and dashes do not hang at the end or the start of a line. */
 const nice = (text) => text.replace(/ —/g, '\u00a0—').replace(/(^|[\s(«„“])([\p{L}]{1,2}) (?=\S)/gu, '$1$2\u00a0');
@@ -40,6 +49,7 @@ const size = async (file) => {
 };
 
 const tags = JSON.parse(read('posts/tags.json'));
+for (const [tag, names] of Object.entries(tags)) for (const lang of ALL) if (!names[lang]) fail(`posts/tags.json: "${tag}" has no name in "${lang}"`);
 const posts = [];
 for (const { name: slug } of readdirSync(at('posts'), { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
   const post = { slug, ...JSON.parse(read('posts', slug, 'post.json')) };
@@ -235,18 +245,15 @@ const reader = `const reader=(()=>{let last;try{last=sessionStorage.lang}catch{}
 /** An address with a language is remembered until the tab is closed; a page drawn in advance waits until it is opened. */
 const keep = (lang) => `{const keep=()=>{try{sessionStorage.lang='${lang}'}catch{}};document.prerendering?document.addEventListener('prerenderingchange',keep,{once:true}):keep()}`;
 const quoted = (list) => list.map((one) => `'${one}'`).join();
-const UI = ['be', 'en'];
 /**
- * data-ui: the language of the interface; data-read: the reader's; data-text: the text that is shown; data-missing: the text is not in the reader's language.
+ * data-ui: the reader's language, also of the interface; data-text: the text that is shown; data-missing: the text is not in the reader's language.
  * A list never shows another language (own), a post does.
  */
-const say = ({ langs, fixed, ui, own, titles }) => {
-  let code = fixed ? keep(fixed) : '';
-  if (!ui || !fixed) code = `${reader}{const h=document.documentElement,d=h.dataset;${code}${ui ? '' : `d.ui=h.lang=speak(${quoted(UI)});`}`
-    + (fixed ? '' : `d.read=speak(${quoted(Object.keys(LANGS))});`)
-    + (fixed || !langs.length ? '' : own ? 'd.text=d.read;' : `d.text=reader.find(l=>[${quoted(langs)}].includes(l))||'${langs.includes('en') ? 'en' : langs[0]}';if(d.text!=d.read)d.missing='';`)
-    + (fixed || !titles ? '' : `document.title=${JSON.stringify(titles).replaceAll('<', '\\u003c')}[d.${own || !langs.length ? 'ui' : 'text'}];`) + '}';
-  return `<script>${code}</script>`;
+const say = ({ langs, fixed, own, titles }) => {
+  if (fixed) return `<script>${keep(fixed)}</script>`;
+  const text = own || !langs.length ? 'd.text=d.ui;' : `d.text=reader.find(l=>[${quoted(langs)}].includes(l))||'${langs.includes('en') ? 'en' : langs[0]}';if(d.text!=d.ui)d.missing='';`;
+  const title = titles ? `document.title=${JSON.stringify(titles).replaceAll('<', '\\u003c')}[d.text];` : '';
+  return `<script>${reader}{const h=document.documentElement,d=h.dataset;d.ui=h.lang=speak(${quoted(ALL)});${text}${title}}</script>`;
 };
 const alternates = (path, langs) => (langs.length > 1 ? `${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}${path}/${l}">`).join('\n')}\n<link rel="alternate" hreflang="x-default" href="${site}${path || '/'}">\n` : '');
 /** The languages a page is in; without a fixed one the page itself marks the current. */
@@ -256,8 +263,8 @@ const switcherFor = (path, langs, fixed, always) => {
   const now = (l, kind = '') => `<span${kind} lang="${l}" aria-current="true">${LANGS[l]}</span>`;
   return `<div class="langs">${langs.map((l) => (fixed ? (l === fixed ? now(l) : link(l)) : now(l, ` class="in-${l}"`) + link(l, ` class="not-${l}"`))).join('')}</div>`;
 };
-const page = ({ path, title, about, image, langs = [], fixed, own, titles, ui = UI.includes(fixed) ? fixed : undefined, head = '', switcher = '', body, foot = '', type = 'website', canonical = path }) => `<!DOCTYPE html>
-<html lang="${ui ?? 'be'}" data-ui="${ui ?? 'be'}"${langs.length ? ` data-text="${fixed ?? langs[0]}"` : ''} data-read="${fixed ?? langs[0] ?? 'be'}">
+const page = ({ path, title, about, image, langs = [], fixed, own, titles, head = '', switcher = '', body, foot = '', type = 'website', canonical = path }) => `<!DOCTYPE html>
+<html lang="${fixed ?? 'be'}" data-ui="${fixed ?? 'be'}"${langs.length ? ` data-text="${fixed ?? langs[0]}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -272,35 +279,36 @@ ${image ? `<meta property="og:image" content="${site}/${image}">\n<meta name="tw
 <link rel="alternate" type="application/rss+xml" title="Алесь Кароза" href="/blog/feed.xml">
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
-${head}${say({ langs, fixed, ui, own, titles })}
-<style>${css}${langs.length && !fixed ? Object.keys(LANGS).map((l) => `html:not([data-text=${l}]) .in-${l},[data-text=${l}] .not-${l}${own ? '' : `,html:not([data-read=${l}]) .for-${l}`}{display:none!important}`).join('') : ''}</style>
+${head}${say({ langs, fixed, own, titles })}
+<style>${css}${langs.length && !fixed ? ALL.map((l) => `html:not([data-text=${l}]) .in-${l},[data-text=${l}] .not-${l}{display:none!important}`).join('') : ''}</style>
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog*"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
-<header class="top"><nav><a href="/">${both('Алесь Кароза', 'Aleś Karoza')}</a><a href="/blog">${both('Блог', 'Blog')}</a><a href="/lab">${both('Лабараторыя', 'Lab')}</a></nav>${switcher}</header>
+<header class="top"><nav><a href="/">${words('Алесь Кароза', 'Aleś Karoza', 'Aleś Karoza')}</a><a href="/blog">${words('Блог', 'Blog', 'Blog')}</a><a href="/lab">${words('Лабараторыя', 'Lab', 'Laboratorium')}</a></nav>${switcher}</header>
 ${body}
 ${foot && `<footer class="foot">${foot}</footer>\n`}</body>
 </html>
 `;
 
-const blogFoot = `<a href="/blog">${both('Усе допісы', 'All posts')}</a><a href="/blog/feed.xml">RSS</a>`;
+const blogFoot = `<a href="/blog">${words('Усе допісы', 'All posts', 'Wszystkie wpisy')}</a><a href="/blog/feed.xml">RSS</a>`;
 
-const time = (iso, year) => `<time datetime="${iso}">${both(day(iso, 'be', year), day(iso, 'en', year))}</time>`;
+const time = (iso, year) => `<time datetime="${iso}">${words(...ALL.map((lang) => day(iso, lang, year)))}</time>`;
 /** A translated text says so. */
-const translation = (from) => `<br>${both(`Напісана ${IN[from][0]}, пазней перакладзена на беларускую`, `Written ${IN[from][1]}, later translated into Belarusian`)}`;
+const translation = (from) => `<br>${words(`Напісана ${IN[from].be}, пазней перакладзена на беларускую`, `Written ${IN[from].en}, later translated into Belarusian`, `Napisano ${IN[from].pl}, później przetłumaczono na białoruski`)}`;
 const when = ({ published, written }) => {
   const place = (w) => (w.place ? `, ${esc(w.place)}` : '');
   const sameDay = !written || (written.length === 1 && written[0].date === published.slice(0, 10));
   if (sameDay) return `<span>${time(published)}${written ? place(written[0]) : ''}</span>`;
-  return `<span>${both('Напісана', 'Written')} ${written.map((w) => time(w.date) + place(w)).join(` ${both('і', 'and')} `)}</span><br><span>${both('Апублікавана', 'Published')} ${time(published)}</span>`;
+  return `<span>${words('Напісана', 'Written', 'Napisano')} ${written.map((w) => time(w.date) + place(w)).join(` ${words('і', 'and', 'i')} `)}</span><br><span>${words('Апублікавана', 'Published', 'Opublikowano')} ${time(published)}</span>`;
 };
 const inLang = (lang) => posts.filter((post) => post.texts.some((text) => text.lang === lang));
 const count = (tag, lang) => inLang(lang).filter((post) => post.tags.includes(tag)).length;
-const tagLinks = (list, lang) => list.filter((tag) => count(tag, lang)).map((tag) => `<li><a href="/blog/${tag}">${both(esc(tags[tag].be), esc(tags[tag].en))}</a></li>`).join('');
+const tagName = (tag) => words(...ALL.map((lang) => esc(tags[tag][lang])));
+const tagLinks = (list, lang) => list.filter((tag) => count(tag, lang)).map((tag) => `<li><a href="/blog/${tag}">${tagName(tag)}</a></li>`).join('');
 
 const pages = new Map();
 /** Said only to a reader of another language. */
-const only = (langs) => `<p class="only">${both(`Гэты допіс ёсць толькі ${langs.map((l) => IN[l][0]).join(' і ')}.`, `This post is only available ${langs.map((l) => IN[l][1]).join(' and ').replaceAll(' and in ', ' and ')}.`)}</p>`;
+const only = (langs) => `<p class="only">${words(`Гэты допіс ёсць толькі ${langs.map((l) => IN[l].be).join(' і ')}.`, `This post is only available ${langs.map((l) => IN[l].en).join(' and ').replaceAll(' and in ', ' and ')}.`, `Ten wpis jest dostępny tylko ${langs.map((l) => IN[l].pl).join(' i ')}.`)}</p>`;
 const article = (post, text, i, alone) => {
   const { slug } = post;
   const short = !text.title && text.body.replace(/!\[.*/g, '').length < 500;
@@ -328,12 +336,12 @@ for (const post of posts) {
       const small = await card(other.slug, text.cover);
       cover = `<img src="/${small.file}" width="480" height="${small.tall}" alt="" loading="lazy" decoding="async">`;
     }
-    const label = part ? `<b>${part === 'later' ? both('Працяг', 'What came next') : both('Раней', 'Earlier')}</b> ` : '';
+    const label = part ? `<b>${part === 'later' ? words('Працяг', 'What came next', 'Ciąg dalszy') : words('Раней', 'Earlier', 'Wcześniej')}</b> ` : '';
     return `<article class="card">${cover}<div lang="${lang}"><h3><a href="/blog/${other.slug}">${nice(esc(text.name))}</a></h3>${!i && text.title && text.lead ? `<p>${nice(esc(text.lead))}</p>` : ''}</div><footer>${label}${time(text.published)}</footer></article>`;
   }))).join('');
-  const after = async (lang) => `<div class="for-${lang}"><ul class="tags">${tagLinks(post.tags, lang)}</ul>
-<aside class="next"><h2>${both('Далей', 'Read next')}</h2><div class="cards">${await cards(lang)}</div></aside></div>`;
-  const afters = Object.fromEntries(await Promise.all(Object.keys(LANGS).map(async (lang) => [lang, await after(lang)])));
+  const after = async (lang) => just(lang, `<div class="${lang}"><ul class="tags">${tagLinks(post.tags, lang)}</ul>
+<aside class="next"><h2>${words('Далей', 'Read next', 'Czytaj też')}</h2><div class="cards">${await cards(lang)}</div></aside></div>`);
+  const afters = Object.fromEntries(await Promise.all(ALL.map(async (lang) => [lang, await after(lang)])));
   const make = async (fixed) => {
     const shown = fixed ? texts.filter((text) => text.lang === fixed) : texts;
     const main = shown[0];
@@ -355,23 +363,23 @@ const row = async (post, lang, i) => {
   const big = post.tags.includes('articles') && text.cover;
   const small = text.cover && !big && await thumb(slug, text.cover);
   const cover = text.cover ? (big ? img(pictures.get(`${slug}/${text.cover}`), { eager: i === 0 }) : `<img src="/${small.file}" width="264" height="${small.tall}" alt=""${i < 3 ? '' : ' loading="lazy" decoding="async"'}>`) : '';
-  const link = (words) => `<a href="/blog/${slug}">${nice(esc(words))}</a>`;
-  const words = text.title ? `<h3>${link(text.title)}</h3><p>${nice(esc(text.lead))}</p>` : `<p class="say">${link(text.lead || text.name)}</p>`;
-  return `<article class="item${cover ? (big ? ' big' : ' thumb') : ''}">${big ? cover : ''}<div><div lang="${lang}">${words}</div><footer>${time(text.published, false)}</footer></div>${big ? '' : cover}</article>`;
+  const link = (label) => `<a href="/blog/${slug}">${nice(esc(label))}</a>`;
+  const opening = text.title ? `<h3>${link(text.title)}</h3><p>${nice(esc(text.lead))}</p>` : `<p class="say">${link(text.lead || text.name)}</p>`;
+  return `<article class="item${cover ? (big ? ' big' : ' thumb') : ''}">${big ? cover : ''}<div><div lang="${lang}">${opening}</div><footer>${time(text.published, false)}</footer></div>${big ? '' : cover}</article>`;
 };
 /** A list for each language holds only the posts in it: the plain address has all the lists and shows the reader's. */
-const list = async (path, be, en, fits) => {
+const list = async (path, names, fits) => {
   const current = path.slice('/blog'.length);
   const published = (post, lang) => post.texts.find((text) => text.lang === lang).published;
-  const shown = Object.fromEntries(Object.keys(LANGS).map((lang) => [lang, inLang(lang).filter((post) => fits(post, published(post, lang))).sort((a, b) => published(b, lang).localeCompare(published(a, lang)))]));
-  const langs = Object.keys(LANGS).filter((lang) => shown[lang].length);
+  const shown = Object.fromEntries(ALL.map((lang) => [lang, inLang(lang).filter((post) => fits(post, published(post, lang))).sort((a, b) => published(b, lang).localeCompare(published(a, lang)))]));
+  const langs = ALL.filter((lang) => shown[lang].length);
   const link = (address, label) => `<li><a href="/blog${address}"${address === current ? ' aria-current="page"' : ''}>${label}</a></li>`;
   const main = async (lang, eager) => {
     const used = Object.keys(tags).filter((tag) => count(tag, lang));
     const rest = used.filter((tag) => !MAIN_TAGS.includes(tag)).sort((a, b) => count(b, lang) - count(a, lang) || a.localeCompare(b));
     const years = [...new Set(inLang(lang).map((post) => published(post, lang).slice(0, 4)))].sort().reverse();
-    const nav = `<ul class="tags">${link('', both('Усё', 'All'))}${MAIN_TAGS.filter((tag) => used.includes(tag)).map((tag) => link(`/${tag}`, both(tags[tag].be, tags[tag].en))).join('')}</ul>
-<details><summary>${both('Іншыя тэмы і гады', 'More topics and years')}</summary><ul class="tags">${rest.map((tag) => link(`/${tag}`, both(esc(tags[tag].be), esc(tags[tag].en)))).join('')}</ul><ul class="tags">${years.map((year) => link(`/${year}`, year)).join('')}</ul></details>`;
+    const nav = `<ul class="tags">${link('', words('Усё', 'All', 'Wszystko'))}${MAIN_TAGS.filter((tag) => used.includes(tag)).map((tag) => link(`/${tag}`, tagName(tag))).join('')}</ul>
+<details><summary>${words('Іншыя тэмы і гады', 'More topics and years', 'Inne tematy i lata')}</summary><ul class="tags">${rest.map((tag) => link(`/${tag}`, tagName(tag))).join('')}</ul><ul class="tags">${years.map((year) => link(`/${year}`, year)).join('')}</ul></details>`;
     let year = '';
     const rows = [];
     for (const [i, post] of shown[lang].entries()) {
@@ -379,39 +387,39 @@ const list = async (path, be, en, fits) => {
       if (y !== year) { year = y; if (current !== `/${y}`) rows.push(`<h2 class="year">${y}</h2>`); }
       rows.push(await row(post, lang, eager ? i : Infinity));
     }
-    if (!rows.length) rows.push(`<p class="only">${both(`Тут няма допісаў ${IN[lang][0]}.`, `There are no posts ${IN[lang][1]} here.`)} ${langs.map((l) => `<a href="${path}/${l}">${both(`Паказаць ${IN[l][0]}`, `Show those ${IN[l][1]}`)}</a>`).join(' ')}</p>`);
-    return `<main class="list in-${lang}"><h1>${both(esc(be), esc(en))}</h1>${nav}\n${rows.join('\n')}</main>`;
+    if (!rows.length) rows.push(`<p class="only">${words(`Тут няма допісаў ${IN[lang].be}.`, `There are no posts ${IN[lang].en} here.`, `Nie ma tu wpisów ${IN[lang].pl}.`)} ${langs.map((l) => `<a href="${path}/${l}">${words(`Паказаць ${IN[l].be}`, `Show those ${IN[l].en}`, `Pokaż wpisy ${IN[l].pl}`)}</a>`).join(' ')}</p>`);
+    return just(lang, `<main class="list in-${lang}"><h1>${esc(names[lang])}</h1>${nav}\n${rows.join('\n')}</main>`);
   };
-  const titles = current ? { be: `${be} · Алесь Кароза`, en: `${en} · Aleś Karoza` } : { be: 'Блог Алеся Карозы', en: 'Aleś Karoza’s blog' };
+  const titles = current ? { be: `${names.be} · Алесь Кароза`, en: `${names.en} · Aleś Karoza`, pl: `${names.pl} · Aleś Karoza` } : { be: 'Блог Алеся Карозы', en: 'Aleś Karoza’s blog', pl: 'Blog Alesia Karozy' };
   for (const fixed of [undefined, ...langs]) {
     const lang = fixed ?? langs[0];
     const { slug, texts } = shown[lang].find((post) => post.texts.find((text) => text.lang === lang).cover) ?? {};
     pages.set(path + (fixed ? `/${fixed}` : ''), page({
-      path: path + (fixed ? `/${fixed}` : ''), canonical: path + (fixed && langs.length > 1 ? `/${fixed}` : ''), langs, fixed, own: true, titles, title: titles[lang] ?? titles.en,
+      path: path + (fixed ? `/${fixed}` : ''), canonical: path + (fixed && langs.length > 1 ? `/${fixed}` : ''), langs, fixed, own: true, titles, title: titles[lang],
       image: slug && `posts/${slug}/${texts.find((text) => text.lang === lang).cover}`, head: alternates(path, langs), switcher: switcherFor(path, langs, fixed, !fixed),
-      body: fixed ? await main(fixed, true) : (await Promise.all(Object.keys(LANGS).map((l) => main(l, l === lang)))).join('\n'), foot: blogFoot,
+      body: fixed ? await main(fixed, true) : (await Promise.all(ALL.map((l) => main(l, l === lang)))).join('\n'), foot: blogFoot,
     }));
   }
 };
-await list('/blog', 'Блог', 'Blog', () => true);
-for (const [tag, { be, en }] of Object.entries(tags)) if (using(tag)) await list(`/blog/${tag}`, be, en, (post) => post.tags.includes(tag));
-for (const year of new Set(posts.flatMap((post) => post.texts.map((text) => text.published.slice(0, 4))))) await list(`/blog/${year}`, year, year, (post, published) => published.startsWith(year));
+await list('/blog', { be: 'Блог', en: 'Blog', pl: 'Blog' }, () => true);
+for (const [tag, names] of Object.entries(tags)) if (using(tag)) await list(`/blog/${tag}`, names, (post) => post.tags.includes(tag));
+for (const year of new Set(posts.flatMap((post) => post.texts.map((text) => text.published.slice(0, 4))))) await list(`/blog/${year}`, { be: year, en: year, pl: year }, (post, published) => published.startsWith(year));
 
 // The lab: every experiment is a page of its own, lab/<address>.html, with its picture in lab/<address>/cover.webp
 
 const experiments = JSON.parse(read('lab/experiments.json'));
-const experiment = async ({ address, published, be, en }, i) => {
+const experiment = async ({ address, published, ...about }, i) => {
   if (LANGS[address]) fail(`lab/experiments.json: the address "${address}" belongs to a language`);
   const file = `lab/${address}/cover.webp`;
   for (const need of [`lab/${address}.html`, file]) if (!existsSync(at(need))) fail(`lab/experiments.json: ${need} is missing`);
-  const words = (lang, { title, lead }) => `<div class="${lang}" lang="${lang}"><h3><a href="/lab/${address}">${nice(esc(title))}</a></h3><p>${nice(esc(lead))}</p></div>`;
-  return `<article class="item big">${img({ file, ...await size(file) }, { eager: !i })}<div>${words('be', be)}${words('en', en)}<footer>${time(published)}</footer></div></article>`;
+  const shown = (lang, { title, lead }) => `<div class="${lang}" lang="${lang}"><h3><a href="/lab/${address}">${nice(esc(title))}</a></h3><p>${nice(esc(lead))}</p></div>`;
+  return `<article class="item big">${img({ file, ...await size(file) }, { eager: !i })}<div>${ALL.map((lang) => shown(lang, about[lang])).join('')}<footer>${time(published)}</footer></div></article>`;
 };
-const labTitles = { be: 'Лабараторыя · Алесь Кароза', en: 'Lab · Aleś Karoza' };
-const labBody = `<main class="list"><h1>${both('Лабараторыя', 'Lab')}</h1>\n${(await Promise.all(experiments.map(experiment))).join('\n')}</main>`;
-for (const fixed of [undefined, ...UI]) {
+const labTitles = { be: 'Лабараторыя · Алесь Кароза', en: 'Lab · Aleś Karoza', pl: 'Laboratorium · Aleś Karoza' };
+const labBody = `<main class="list"><h1>${words('Лабараторыя', 'Lab', 'Laboratorium')}</h1>\n${(await Promise.all(experiments.map(experiment))).join('\n')}</main>`;
+for (const fixed of [undefined, ...ALL]) {
   const path = `/lab${fixed ? `/${fixed}` : ''}`;
-  pages.set(path, page({ path, fixed, titles: labTitles, title: labTitles[fixed ?? 'be'], image: `lab/${experiments[0].address}/cover.webp`, head: alternates('/lab', UI), body: labBody }));
+  pages.set(path, page({ path, fixed, titles: labTitles, title: labTitles[fixed ?? 'be'], image: `lab/${experiments[0].address}/cover.webp`, head: alternates('/lab', ALL), body: labBody }));
 }
 
 // Pages made by hand get the rule of choosing a language; the front page is also made in each language
@@ -421,12 +429,11 @@ const byHand = new Map(['index.html', '404.html', 'lab/year-calendar.html'].map(
   if (!/<script id="reader">.*?<\/script>/s.test(text)) fail(`${file}: <script id="reader"> is missing`);
   return [file, text.replace(/<script id="reader">.*?<\/script>/s, () => `<script id="reader">${reader}</script>`)];
 }));
-for (const lang of UI) {
-  const other = UI.find((l) => l !== lang);
+for (const lang of ALL) {
   pages.set(`/${lang}`, byHand.get('index.html')
     .replace(/<html lang="\w+">/, `<html lang="${lang}">`)
     .replace(/<script id="reader">[\s\S]*?<\/script>\n<script>[\s\S]*?<\/script>/, () => `<script>${keep(lang)}</script>`)
-    .replace(new RegExp(`<main lang="${other}">[\\s\\S]*?</main>\\n`), '')
+    .replace(/<main lang="(\w+)">[\s\S]*?<\/main>\n/g, (main, one) => (one === lang ? main : ''))
     .replace(/(<title>|"og:title" content=")[^<"]*/g, `$1${lang === 'be' ? 'Алесь Кароза' : 'Aleś Karoza'}`)
     .replace(/("og:url" content="|"canonical" href=")[^"]*/g, `$1${site}/${lang}`));
 }
@@ -436,7 +443,7 @@ for (const lang of UI) {
 for (const [path, text] of pages) {
   const lang = /\/(\w\w)$/.exec(path)?.[1];
   if (!LANGS[lang]) continue;
-  pages.set(path, text.replace(/<a ([^>]*)href="(\/[^"#]*)(?=["#])/g, (all, before, href) => {
+  pages.set(path, just(lang, text).replace(/<a ([^>]*)href="(\/[^"#]*)(?=["#])/g, (all, before, href) => {
     const same = `${href === '/' ? '' : href}/${lang}`;
     return pages.has(same) ? `<a ${before}href="${same}` : all;
   }));
