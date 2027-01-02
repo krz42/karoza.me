@@ -8,6 +8,10 @@
     "be": {
       "published": "2027-01-02T00:24+01:00",
       "cover": "cover.webp"
+    },
+    "en": {
+      "published": "2027-01-02T10:51+01:00",
+      "cover": "cover.webp"
     }
   }
 }

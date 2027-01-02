@@ -2,6 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://karoza.me/</loc></url>
 <url><loc>https://karoza.me/blog/year-calendar</loc></url>
+<url><loc>https://karoza.me/blog/year-calendar/be</loc></url>
+<url><loc>https://karoza.me/blog/year-calendar/en</loc></url>
 <url><loc>https://karoza.me/blog/2026-in-review</loc></url>
 <url><loc>https://karoza.me/blog/2026-in-review/be</loc></url>
 <url><loc>https://karoza.me/blog/2026-in-review/en</loc></url>
@@ -597,12 +599,16 @@
 <url><loc>https://karoza.me/blog/dota-2</loc></url>
 <url><loc>https://karoza.me/blog/e-ogonek</loc></url>
 <url><loc>https://karoza.me/blog/experiments</loc></url>
+<url><loc>https://karoza.me/blog/experiments/be</loc></url>
+<url><loc>https://karoza.me/blog/experiments/en</loc></url>
 <url><loc>https://karoza.me/blog/films</loc></url>
 <url><loc>https://karoza.me/blog/flags</loc></url>
 <url><loc>https://karoza.me/blog/flags/be</loc></url>
 <url><loc>https://karoza.me/blog/flags/en</loc></url>
 <url><loc>https://karoza.me/blog/food</loc></url>
 <url><loc>https://karoza.me/blog/free</loc></url>
+<url><loc>https://karoza.me/blog/free/be</loc></url>
+<url><loc>https://karoza.me/blog/free/en</loc></url>
 <url><loc>https://karoza.me/blog/gadgets</loc></url>
 <url><loc>https://karoza.me/blog/games</loc></url>
 <url><loc>https://karoza.me/blog/graphics</loc></url>
