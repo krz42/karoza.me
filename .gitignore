@@ -1,1 +1,5 @@
 node_modules/
+# What Obsidian keeps for one computer
+posts/.obsidian/*
+!posts/.obsidian/app.json
+posts/.trash/

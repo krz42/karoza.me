@@ -1,9 +1,12 @@
 // Makes the blog from posts/: pages in blog/, smaller pictures in img/, the feed; the list of the lab from lab/experiments.json; the front page in one language; the sitemap.
-// posts/<address>/post.json holds dates, tags and covers, <language>.md the text; a first line "# …" is the title.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
+// posts/<address>/<address>.md is the text with its properties on top, <address>.<language>.md a translation; a first line "# …" is the title.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Marked } from 'marked';
 import sharp from 'sharp';
+import { parse } from 'yaml';
+import { canRound, saysWhere } from './pictures.mjs';
 
 const root = import.meta.dirname;
 const site = 'https://karoza.me';
@@ -13,6 +16,9 @@ const write = (path, text) => { mkdirSync(dirname(at(path)), { recursive: true }
 const fail = (message) => { console.error(`${message}. Nothing was changed.`); process.exit(1); };
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const css = read('blog.css').replace(/\/\*.*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};,]) ?/g, '$1').trim();
+
+/** With its own mark in the address a changed script never meets an old page. */
+const script = `/blog.js?${createHash('sha256').update(read('blog.js')).digest('hex').slice(0, 8)}`;
 
 const LANGS = { be: 'Бел', en: 'Eng', pl: 'Pol' };
 const NAMES = { be: 'Беларуская', en: 'English', pl: 'Polski' };
@@ -40,38 +46,113 @@ const nice = (text) => text.replace(/ —/g, '\u00a0—').replace(/(^|[\s(«„�
 
 // Posts
 
-const sizes = new Map();
-const size = async (file) => {
-  if (!sizes.has(file)) {
-    const { width, height } = await sharp(at(file)).metadata();
-    sizes.set(file, { width, height });
+/** What Obsidian writes by itself, [[a link]] and ![[a picture|its caption]], in ordinary Markdown; code stays as it is. */
+const ordinary = (text) => text.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((part, i) => (i % 2 ? part : part
+  .replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, name, said) => `![](<${name.split('/').at(-1)}>)${said && !/^\d+(x\d+)?$/.test(said) ? `\n*${said}*` : ''}`)
+  .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, name, said) => `[${said ?? name}](${name.split('/').at(-1)}.md)`))).join('');
+const noteName = (link) => String(link).replace(/^\[\[(?:[^\]]*\/)?([^\]|#/]+)[^\]]*\]\]$/, '$1');
+const listOf = (value) => (value == null ? [] : [value].flat());
+
+/** The text as plain paragraphs: without headings, pictures and their captions, callouts and code. */
+const paragraphsOf = (body) => body
+  .replace(/^\[?!\[(?:\\.|[^\]\\])*\]\((?:<[^>]*>|[^)]*)\)(?:\]\([^)]*\))?(?:\n\*.+\*(?=\n|$))?/gm, '')
+  .replace(/^#{1,6} .*$/gm, '').split(/\n{2,}/).map((block) => block.trim())
+  .filter((block) => block && !/^(```|---$|> \[!|<\/?\w+>$|https?:\S+$)/.test(block))
+  .map((block) => ({
+    list: /^([-*+]|\d+[.)]) /.test(block),
+    text: block.replace(/^> ?/gm, '').replace(/\[((?:\\.|[^\]\\])*)\]\((?:<[^>]*>|[^)]*)\)/g, '$1').replace(/(?<!\\)(\*\*|\*|~~|`)/g, '').replace(/\\(.)/g, '$1').replace(/\s+/g, ' ').trim(),
+  })).filter(({ text }) => text);
+/** Sentences; a short word with a dot, like "г.", does not end one. */
+const sentencesOf = (text, lang) => {
+  const made = [];
+  for (const { segment } of new Intl.Segmenter(lang, { granularity: 'sentence' }).segment(text)) {
+    if (made.length && /(^|[\s(.])\p{L}{1,2}\.\s*$/u.test(made.at(-1))) made[made.length - 1] += segment;
+    else made.push(segment);
   }
-  return sizes.get(file);
+  return made.map((one) => one.trim()).filter(Boolean);
+};
+/**
+ * The beginning of a text for the lists: whole paragraphs until the sense is clear, or whole sentences of a long one.
+ * It never stops inside a sentence, nor at a colon that promises more.
+ */
+const ENOUGH = 120, MOST = 420;
+const opening = (paragraphs, lang) => {
+  let lead = '';
+  for (const { text, list } of paragraphs) {
+    // A line that ends without a sign, like a signature, does not run on into the next paragraph.
+    if (lead && (list || (lead.length >= (/[.!?…»”]$/.test(lead) ? ENOUGH : 40) && !lead.endsWith(':')))) break;
+    if (lead.length + text.length <= MOST) { lead += `${lead && ' '}${text}`; continue; }
+    for (const sentence of sentencesOf(text, lang)) {
+      if (lead && lead.length + sentence.length > MOST) break;
+      lead += `${lead && ' '}${sentence}`;
+    }
+    break;
+  }
+  if (!lead.endsWith(':')) return lead;
+  const sentences = sentencesOf(lead, lang);
+  return sentences.length > 1 ? sentences.slice(0, -1).join(' ') : lead.slice(0, -1);
+};
+/** What a post without a title is called: its first sentence, or more when it says little. */
+const firstWords = (paragraphs, lang) => {
+  let name = '';
+  for (const sentence of paragraphs.flatMap(({ text }) => sentencesOf(text, lang))) {
+    if (name.length >= 20 && !name.endsWith(':')) break;
+    name += `${name && ' '}${sentence}`;
+  }
+  return name.replace(/https?:\/\/\S+/g, '').trim().replace(/(?<!\.)[.,:;]$/, '');
+};
+/** A short post is shown whole in the lists. */
+const isShort = (body) => paragraphsOf(body).reduce((sum, { text }) => sum + text.length, 0) <= 1000 && !/^#{1,6} /m.test(body);
+
+/** A date in a post is the time in Warsaw. */
+const inWarsaw = (date) => {
+  const offset = (time) => new Intl.DateTimeFormat('en', { timeZone: 'Europe/Warsaw', timeZoneName: 'longOffset' }).formatToParts(time).find(({ type }) => type === 'timeZoneName').value.slice(3);
+  return date + offset(new Date(date + offset(new Date(`${date}Z`))));
+};
+// What a file says of its own text, and of the post as a whole, which only the main file does; FREE are Obsidian's own.
+const OF_TEXT = ['date', 'written', 'translated', 'cover', 'lead'];
+const OF_POST = ['lang', 'timely', 'tags', 'continues', 'related'];
+const FREE = ['aliases', 'cssclasses'];
+/** `known`: the properties this file may have. */
+const readText = (slug, file, known) => {
+  const where = `posts/${slug}/${file}`;
+  const [, head, text] = /^(?:---\n([\s\S]*?)\n---(?:\n+|$))?([\s\S]*)$/.exec(read(where).replace(/^\ufeff/, '').replaceAll('\r\n', '\n'));
+  let about;
+  try { about = parse(head ?? '') ?? {}; } catch (error) { fail(`${where}: its properties cannot be read: ${error.message}`); }
+  for (const key of Object.keys(about)) if (![...known, ...FREE].includes(key)) fail(`${where}: the property "${key}" ${OF_POST.includes(key) ? `is said once, in ${slug}.md` : 'is not known'}`);
+  const { date, written, cover, lead, translated } = about;
+  if (!date) { console.log(`${where} has no date: a draft, not on the site`); return { about }; }
+  if (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d)?)?$/.test(date)) fail(`${where}: a date is written like 2027-01-02T18:30:00`);
+  const [, title, body] = /^(?:# (.+)\n*)?([\s\S]*)$/.exec(ordinary(text));
+  return {
+    about, title, body, translated, cover: cover && noteName(cover),
+    published: inWarsaw(date.length === 10 ? `${date}T12:00` : date.slice(0, 16)),
+    ...(written && { written: listOf(written).map((one) => { const [, day, place] = /^(\S+?)(?:, (.+))?$/.exec(one); return { date: day, place }; }) }),
+    said: lead,
+  };
 };
 
 const tags = JSON.parse(read('posts/tags.json'));
 for (const [tag, names] of Object.entries(tags)) for (const lang of ALL) if (!names[lang]) fail(`posts/tags.json: "${tag}" has no name in "${lang}"`);
 const posts = [];
-for (const { name: slug } of readdirSync(at('posts'), { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
-  const post = { slug, ...JSON.parse(read('posts', slug, 'post.json')) };
+for (const { name: slug } of readdirSync(at('posts'), { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fail(`posts/${slug}: an address is made of a-z, 0-9 and hyphens`);
   if (tags[slug] || LANGS[slug] || /^\d{4}$/.test(slug)) fail(`posts/${slug}: the address belongs to a tag, a language or a year`);
+  const files = readdirSync(at('posts', slug)).filter((name) => name.endsWith('.md'));
+  const names = [`${slug}.md`, ...ALL.map((lang) => `${slug}.${lang}.md`)];
+  for (const name of files) if (!names.includes(name)) fail(`posts/${slug}/${name}: a text is called ${names[0]}, a translation like ${names[2]}`);
+  if (!files.includes(names[0])) fail(`posts/${slug}: ${names[0]} is missing`);
+  const main = readText(slug, names[0], [...OF_TEXT, ...OF_POST]);
+  if (!main.published) continue;
+  const { lang: mother = 'be', timely = false, tags: tagged, continues, related } = main.about;
+  const post = { slug, timely, tags: listOf(tagged), continues: continues && noteName(continues), related: listOf(related).map(noteName) };
   for (const tag of post.tags) if (!tags[tag]) fail(`posts/${slug}: the tag "${tag}" is not in posts/tags.json`);
-  post.texts = Object.entries(post.languages).map(([lang, about]) => {
-    const source = read('posts', slug, `${lang}.md`);
-    const [, title, body] = /^(?:# (.+)\n+)?([\s\S]*)$/.exec(source);
-    const plain = body
-      .replace(/<details>[\s\S]*?<\/details>/g, '').replace(/^#.*$/gm, '').replace(/^(---|<.*>)$/gm, '')
-      .replace(/\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?/g, '').replace(/\[((?:\\.|[^\]])*)\]\((?:<[^>]*>|[^)]*)\)/g, '$1')
-      .replace(/^> ?/gm, '').replace(/(?<!\\)(\*\*|\*|~~|`)/g, '').replace(/\\(.)/g, '$1').trim();
-    const paragraphs = plain.split(/\n{2,}/).map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    let lead = about.lead ?? paragraphs[0] ?? '';
-    for (let i = 1; !about.lead && lead.length < 90 && paragraphs[i] && !/^https?:\S+$/.test(paragraphs[i]); i++) lead += ` ${paragraphs[i]}`;
-    const limit = title ? 210 : 320;
-    if (lead.length > limit) lead = `${lead.slice(0, limit).replace(/\s+\S*$/, '').replace(/[\s.,:;—–-]+$/, '')}…`;
-    const words = (paragraphs[0]?.length > 15 ? paragraphs[0] : lead).replace(/https?:\/\/\S+/g, '').trim();
-    const name = title ?? (words.length > 70 ? `${words.slice(0, 70).replace(/\s+\S*$/, '').replace(/[.,:;]$/, '')}…` : words.replace(/[.,:;]+$/, ''));
-    return { lang, title, body, lead, name: name || slug, ...about };
+  if (!LANGS[mother]) fail(`posts/${slug}: "${mother}" is not a language of the site`);
+  if (files.includes(`${slug}.${mother}.md`)) fail(`posts/${slug}: two texts are in the language "${mother}"`);
+  const translations = ALL.filter((lang) => files.includes(`${slug}.${lang}.md`)).map((lang) => ({ lang, ...readText(slug, `${slug}.${lang}.md`, OF_TEXT) }));
+  post.texts = [{ lang: mother, ...main }, ...translations.filter((text) => text.published)].map((text) => {
+    const paragraphs = paragraphsOf(text.body);
+    return { ...text, lead: text.said ?? opening(paragraphs.filter((one) => one.text !== text.title), text.lang), name: text.title ?? (firstWords(paragraphs, text.lang) || slug) };
   });
   post.first = post.texts[0];
   post.published = post.first.published;
@@ -124,106 +205,160 @@ const nextTo = (post, lang) => {
     if (later) { if (has(later)) story.push({ post: later, part: 'later' }); later = later.next; }
     if (earlier && story.length < 3) { if (has(earlier)) story.push({ post: earlier, part: 'earlier' }); earlier = earlier.before; }
   }
-  const others = posts.filter((other) => other !== post && has(other) && !story.some((one) => one.post === other))
+  // A post whose worth passed with its moment is offered only as a part of the story.
+  const others = posts.filter((other) => other !== post && !other.timely && has(other) && !story.some((one) => one.post === other))
     .map((other) => ({ post: other, score: closeness(post, other) })).sort((a, b) => b.score - a.score).slice(0, 5 - story.length);
   // Five cards, or three when the rest would be there by chance; a story never takes all the places from similar posts.
   if (others.at(-1)?.score < 0.06 && story.length < 3) others.splice(3 - story.length);
+  // In a language with few posts a timely one is better than nothing to read.
+  if (!story.length && !others.length) others.push(...posts.filter((other) => other !== post && has(other)).slice(0, 3).map((other) => ({ post: other, score: 0 })));
   // The first card is large: a story opens with its continuation, anything else with a picture if one of the nearest has it.
   if (!story.length && others.length) others.unshift(...others.splice(Math.max(0, others.slice(0, 3).findIndex((one) => one.post.first.cover && one.score > others[0].score / 2)), 1));
   return [...story, ...others];
 };
 
-// Pictures: a copy 800 wide for phones and a small one for the lists
+// Pictures: AVIF copies for each width of a screen and a small one for the lists
 
-const made = new Set();
-/** A copy is made again when its picture has changed since. */
-const fresh = (copy, source) => existsSync(at(copy)) && statSync(at(copy)).mtimeMs >= statSync(at(source)).mtimeMs;
-const smaller = async (slug, name) => {
-  const file = `posts/${slug}/${name}`;
-  if (!existsSync(at(file))) fail(`${file} is missing`);
-  const { width, height } = await size(file);
-  const stem = `img/${slug}/${name.replace(/\.webp$/, '')}`;
-  if (width > 1000) {
-    const half = `${stem}-800.webp`;
-    made.add(half);
-    if (!fresh(half, file)) { mkdirSync(at('img', slug), { recursive: true }); await sharp(at(file)).resize(800).webp({ quality: 78 }).toFile(at(half)); }
-    return { file, half, width, height };
-  }
-  return { file, width, height };
-};
-const thumb = async (slug, name) => {
-  const file = `img/${slug}/${name.replace(/\.webp$/, '')}-264.webp`;
+/** What was seen in every picture and made of it, so that only a changed one is looked at again. RECIPE changes with the way copies are made. */
+const RECIPE = '1';
+const KEPT = 'img/made.json';
+const before = existsSync(at(KEPT)) ? JSON.parse(read(KEPT)) : {};
+const kept = {};
+const made = new Set([KEPT]);
+const pictures = new Map();
+const MADE_OF = /\.(webp|jpe?g|png|avif|tiff?|gif)$/i;
+/** One file made from a picture; not made again while the picture is the same. */
+const copy = async (p, file, make) => {
   made.add(file);
-  // The whole picture 264 wide; a very tall or very flat one is cut.
-  const { width, height } = await size(`posts/${slug}/${name}`);
-  const tall = Math.round(Math.min(330, Math.max(130, (264 * height) / width)));
-  if (!fresh(file, `posts/${slug}/${name}`)) {
-    mkdirSync(at('img', slug), { recursive: true });
-    await sharp(at('posts', slug, name)).flatten({ background: '#fff' }).resize(264, tall, { position: height > width ? 'top' : 'centre' }).webp({ quality: 76 }).toFile(at(file));
-  }
-  return { file, tall };
+  if (p.changed || !existsSync(at(file))) { mkdirSync(dirname(at(file)), { recursive: true }); await make(sharp(at(p.source), { autoOrient: true })).toFile(at(file)); }
 };
-const card = async (slug, name) => {
-  const { width, height } = await size(`posts/${slug}/${name}`);
-  const file = `img/${slug}/${name.replace(/\.webp$/, '')}-480.webp`;
-  const tall = Math.round(Math.min(600, Math.max(240, (480 * height) / width)));
-  made.add(file);
-  if (!fresh(file, `posts/${slug}/${name}`)) {
-    mkdirSync(at('img', slug), { recursive: true });
-    await sharp(at('posts', slug, name)).flatten({ background: '#fff' }).resize(480, tall, { position: height > width ? 'top' : 'centre' }).webp({ quality: 74 }).toFile(at(file));
+const prepare = async (slug, name) => {
+  const source = `posts/${slug}/${name}`;
+  if (!MADE_OF.test(name)) fail(`${source}: a picture is a WebP, JPEG, PNG, AVIF, TIFF or GIF`);
+  if (!existsSync(at(source))) fail(`${source} is missing`);
+  const bytes = readFileSync(at(source));
+  const hash = createHash('sha256').update(RECIPE).update(bytes).digest('hex').slice(0, 16);
+  const stem = `img/${slug}/${name.replace(MADE_OF, '')}`;
+  const p = { source, stem, changed: before[source]?.hash !== hash };
+  let seen = before[source];
+  if (p.changed) {
+    const { autoOrient: { width, height }, exif } = await sharp(bytes).metadata();
+    if (saysWhere(exif)) fail(`${source} says where it was taken, and everybody can download it; save it without that`);
+    // A file from a camera is too heavy to be shown as it is.
+    const ready = name.endsWith('.webp');
+    const shown = ready ? width : Math.min(width, 2000);
+    seen = { hash, file: ready ? source : `${stem}.webp`, width: shown, height: Math.round((height * shown) / width), round: await canRound(at(source)) };
   }
-  return { file, tall };
+  if (seen.file !== source) await copy(p, seen.file, (one) => one.resize(seen.width).webp({ quality: 84 }));
+  const widths = seen.copies ?? [...[800, 1200].filter((one) => one * 1.2 < seen.width), seen.width];
+  for (const width of widths) await copy(p, `${stem}-${width}.avif`, (one) => one.resize(width).avif({ quality: 60, effort: 4 }));
+  // The copies are worth it only when they are lighter than the picture itself.
+  seen.copies ??= statSync(at(`${stem}-${seen.width}.avif`)).size < statSync(at(seen.file)).size ? widths : [];
+  for (const width of widths) if (!seen.copies.includes(width)) made.delete(`${stem}-${width}.avif`);
+  kept[source] = seen;
+  pictures.set(`${slug}/${name}`, { ...p, ...seen });
 };
-const img = (p, { alt = '', sizes: s = '(max-width: 720px) calc(100vw - 40px), 680px', eager = false, style = '' } = {}) =>
-  `<img src="/${p.file}"${p.half ? ` srcset="/${p.half} 800w, /${p.file} ${p.width}w" sizes="${s}"` : ''} width="${p.width}" height="${p.height}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}${style ? ` style="${style}"` : ''}>`;
+/** A small picture for a list: whole, only a very tall or a very flat one is cut. */
+const small = async (p, width, least, most, quality) => {
+  const file = `${p.stem}-${width}.webp`;
+  const height = Math.round(Math.min(most, Math.max(least, (width * p.height) / p.width)));
+  await copy(p, file, (one) => one.flatten({ background: '#fff' }).resize(width, height, { position: p.height > p.width ? 'top' : 'centre' }).webp({ quality }));
+  return { file, width, height, round: p.round, copies: [] };
+};
+const thumb = (p) => small(p, 264, 130, 330, 76);
+const card = (p) => small(p, 480, 240, 600, 74);
+const url = (file) => `/${encodeURI(file).replaceAll(',', '%2C')}`;
+const COLUMN = '(max-width: 720px) calc(100vw - 40px), 680px';
+const img = (p, { alt = '', sizes = COLUMN, eager = false, lazy = !eager, style = '', round = p.round } = {}) => {
+  const own = `<img src="${url(p.file)}" width="${p.width}" height="${p.height}" alt="${esc(alt)}"${round ? ' class="round"' : ''}${eager ? ' fetchpriority="high"' : ''}${lazy ? ' loading="lazy" decoding="async"' : ''}${style ? ` style="${style}"` : ''}>`;
+  return p.copies.length ? `<picture><source type="image/avif" srcset="${p.copies.map((width) => `${url(`${p.stem}-${width}.avif`)} ${width}w`).join(', ')}" sizes="${sizes}">${own}</picture>` : own;
+};
 
 // Text
 
-const pictures = new Map();
+/** A picture is a link to its file; blog.js opens it over the page. */
+const see = (p, lang, options) => `<a class="see" href="${url(p.file)}"${options.alt ? '' : ` aria-label="${{ be: 'Павялічыць карцінку', en: 'Enlarge the picture', pl: 'Powiększ obrazek' }[lang]}"`}${options.flex ? ` style="flex:${options.flex} 1 0"` : ''}>${img(p, options)}</a>`;
 const wide = ({ width, height }) => width >= 1000 && width / height > 1.25;
-const figure = (slug, { href, text, title }, url, eager) => {
-  const caption = title ? `<figcaption>${inline.parseInline(title.replaceAll('&quot;', '"'))}</figcaption>` : '';
-  if (href.endsWith('.m4a')) return `<figure><audio controls preload="none" src="/posts/${slug}/${href}"></audio>${caption}</figure>`;
-  if (href.endsWith('.mp4')) {
-    const poster = pictures.get(`${slug}/${href.replace('.mp4', '.webp')}`);
-    return `<figure${wide(poster) ? ' class="wide"' : ''}><video controls playsinline preload="none" poster="/${poster.file}" width="${poster.width}" height="${poster.height}" src="/posts/${slug}/${href}"></video>${caption}</figure>`;
-  }
-  const p = pictures.get(`${slug}/${href}`);
-  const big = wide(p);
-  const picture = img(p, { alt: text, eager, sizes: big ? '(max-width: 1040px) calc(100vw - 40px), 1000px' : undefined });
-  return `<figure${big ? ' class="wide"' : ''}>${url ? `<a class="play" href="${esc(url)}">${picture}</a>` : picture}${caption}</figure>`;
+const posterOf = (name) => name.replace(/\.mp4$/, '.webp');
+const plain = new Marked({ gfm: true, breaks: true });
+const nameIn = (href) => { try { return decodeURIComponent(href); } catch { return href; } };
+/** The pictures a text shows, the first pictures of its videos too. */
+const picturesIn = (body) => {
+  const names = [];
+  plain.walkTokens(plain.lexer(body), (token) => { if (token.type === 'image' && !token.href.endsWith('.m4a')) names.push(posterOf(nameIn(token.href))); });
+  return names;
 };
-const inline = new Marked();
-inline.use({ renderer: { text(token) { return token.tokens ? this.parser.parseInline(token.tokens) : nice(esc(token.text).replace(/&amp;(#?\w+;)/g, '&$1')); } } });
-const html = (slug, body, eager) => {
+/** A link to another note is a link to its post, and one to this site has no need of its name. */
+const address = (href) => {
+  const note = /^(?:[\w./-]*\/)?([a-z0-9-]+)(?:\.(?:be|en|pl))?\.md(#.*)?$/.exec(href);
+  return note ? `/blog/${note[1]}${note[2] ?? ''}` : href.startsWith(`${site}/`) ? href.slice(site.length) : href;
+};
+/**
+ * `narrow`: in a list, where a picture is not wider than the text.
+ * `hidden`: perhaps not seen, being in another language; a browser loads the first picture of a hidden video too, so blog.js gives it only to a seen one.
+ */
+const html = (slug, body, { lang, eager = false, narrow = false, hidden = false }) => {
   const marked = new Marked({ gfm: true, breaks: true });
   let first = eager;
+  const pictureOf = (token) => pictures.get(`${slug}/${nameIn(token.href)}`);
+  const figure = ({ token, link, caption }, eagerly) => {
+    const said = caption ? `<figcaption>${caption}</figcaption>` : '';
+    const file = url(`posts/${slug}/${nameIn(token.href)}`);
+    if (token.href.endsWith('.m4a')) return `<figure><audio controls preload="none" src="${file}"></audio>${said}</figure>`;
+    const video = token.href.endsWith('.mp4');
+    const p = pictures.get(`${slug}/${posterOf(nameIn(token.href))}`);
+    const big = !narrow && wide(p);
+    const options = { alt: token.text, eager: eagerly, sizes: big ? '(max-width: 1040px) calc(100vw - 40px), 1000px' : COLUMN };
+    const shown = video ? `<video controls playsinline preload="none" ${hidden ? 'data-' : ''}poster="${url(p.file)}" style="--w:${p.width};--h:${p.height}"${p.round ? ' class="round"' : ''} src="${file}"></video>`
+      : link ? `<a class="play" href="${esc(link)}">${img(p, options)}</a>` : see(p, lang, options);
+    return `<figure${big ? ' class="wide"' : ''}>${shown}${said}</figure>`;
+  };
+  // Rows of up to three or four; in a row every picture has the same height.
+  const gallery = (parts, eagerly) => {
+    const n = parts.length;
+    const rows = Math.max(1, Math.round(n / (n === 4 ? 2 : 3)));
+    const round = parts.every(({ token }) => pictureOf(token).round);
+    let done = 0;
+    return `<div class="gallery">${Array.from({ length: rows }, (_, r) => {
+      const some = parts.slice(done, done += Math.round((n - done) / (rows - r)));
+      return `<div>${some.map(({ token }) => {
+        const p = pictureOf(token);
+        return see(p, lang, { alt: token.text, eager: eagerly && token === parts[0].token, round, sizes: `(max-width: 640px) calc(100vw - 40px), ${Math.round((narrow ? 680 : 1000) / some.length)}px`, flex: (p.width / p.height).toFixed(3) });
+      }).join('')}</div>`;
+    }).join('')}</div>`;
+  };
   marked.use({
+    walkTokens(token) { if (token.type === 'link') token.href = address(token.href); },
     renderer: {
       text(token) { return token.tokens ? this.parser.parseInline(token.tokens) : nice(token.escaped ? token.text : esc(token.text)); },
+      // A picture inside a line of text
+      image(token) { return img(pictureOf(token), { alt: token.text }); },
+      // > [!info] is set apart, > [!question]- opens under its title.
+      blockquote({ text, tokens }) {
+        const [, folds, title] = /^\[!\w+\]([-+]?)[ \t]*(.*)/.exec(text) ?? [];
+        if (folds === undefined) return `<blockquote>\n${this.parser.parse(tokens)}</blockquote>\n`;
+        const inside = marked.parse(text.replace(/^.*\n?/, ''));
+        return folds ? `<details${folds === '+' ? ' open' : ''}><summary>${nice(esc(title))}</summary>\n${inside}</details>\n` : `<aside>\n${title ? `<h4>${nice(esc(title))}</h4>\n` : ''}${inside}</aside>\n`;
+      },
+      // A line of pictures stands between the lines of text; a line in italics right under a picture is its caption.
       paragraph({ tokens }) {
-        const parts = tokens.filter((t) => t.type !== 'br' && !(t.type === 'text' && !t.text.trim()));
-        const linked = (t) => (t.type === 'link' && t.tokens.length === 1 && t.tokens[0].type === 'image' ? t.tokens[0] : null);
-        if (parts.length && parts.every((t) => t.type === 'image' || linked(t))) {
-          const isFirst = first; first = false;
-          if (parts.length === 1 || parts.some((t) => t.title || linked(t) || t.href.endsWith('.mp4'))) {
-            return parts.map((t, i) => figure(slug, linked(t) ?? t, linked(t) && t.href, isFirst && !i)).join('\n');
-          }
-          // Rows of up to three or four; in a row every picture has the same height.
-          const n = parts.length;
-          const rows = Math.max(1, Math.round(n / (n === 4 ? 2 : 3)));
-          let done = 0;
-          return `<div class="gallery">${Array.from({ length: rows }, (_, r) => {
-            const some = parts.slice(done, done += Math.round((n - done) / (rows - r)));
-            return `<div>${some.map((t) => {
-              const p = pictures.get(`${slug}/${t.href}`);
-              const eagerly = isFirst && t === parts[0];
-              return img(p, { alt: t.text, eager: eagerly, sizes: `(max-width: 640px) calc(100vw - 40px), ${Math.round(1000 / some.length)}px`, style: `flex:${(p.width / p.height).toFixed(3)} 1 0` });
-            }).join('')}</div>`;
-          }).join('')}</div>\n`;
+        const lines = [[]];
+        for (const token of tokens) if (token.type === 'br') lines.push([]); else if (token.type !== 'text' || token.text.trim()) lines.at(-1).push(token);
+        const shown = (token) => (token.type === 'image' ? { token } : token.type === 'link' && token.tokens.length === 1 && token.tokens[0].type === 'image' ? { token: token.tokens[0], link: token.href } : null);
+        const blocks = [];
+        for (const line of lines.filter((one) => one.length)) {
+          const last = blocks.at(-1);
+          if (line.every(shown)) { if (last?.parts) last.parts.push(...line.map(shown)); else blocks.push({ parts: line.map(shown) }); }
+          else if (last?.parts && line.length === 1 && line[0].type === 'em' && !last.parts.at(-1).caption) last.parts.at(-1).caption = this.parser.parseInline(line[0].tokens);
+          else if (last?.text) last.text.push(line);
+          else blocks.push({ text: [line] });
         }
-        first = false;
-        return `<p>${this.parser.parseInline(tokens)}</p>\n`;
+        return blocks.map(({ parts, text }) => {
+          const eagerly = first; first = false;
+          if (text) return `<p>${text.map((line) => this.parser.parseInline(line)).join('<br>')}</p>\n`;
+          const alone = parts.length === 1 || parts.some(({ token, link, caption }) => caption || link || /\.(mp4|m4a)$/.test(token.href));
+          return `${alone ? parts.map((part, i) => figure(part, eagerly && !i)).join('\n') : gallery(parts, eagerly)}\n`;
+        }).join('');
       },
     },
   });
@@ -278,13 +413,13 @@ ${about ? `<meta name="description" content="${esc(about)}">\n` : ''}<link rel="
 <meta property="og:title" content="${esc(title)}">
 ${about ? `<meta property="og:description" content="${esc(about)}">\n` : ''}<meta property="og:type" content="${type}">
 <meta property="og:url" content="${site}${canonical}">
-${image ? `<meta property="og:image" content="${site}/${image}">\n<meta name="twitter:card" content="summary_large_image">\n` : ''}<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
+${image ? `<meta property="og:image" content="${site}${url(image)}">\n<meta name="twitter:card" content="summary_large_image">\n` : ''}<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="Алесь Кароза" href="/blog/feed.xml">
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
-${head}${say({ langs, fixed, own, titles })}
+${path.startsWith('/blog') ? `<script defer src="${script}"></script>\n` : ''}${head}${say({ langs, fixed, own, titles })}
 <style>${css}${langs.length && !fixed ? ALL.map((l) => `html:not([data-text=${l}]) .in-${l},[data-text=${l}] .not-${l}{display:none!important}`).join('') : ''}</style>
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog*"},"eagerness":"moderate"}]}</script>
 </head>
@@ -320,27 +455,22 @@ const article = (post, text, i, alone) => {
   const title = text.title
     ? `<h1${text.title.length > 48 ? ' class="long"' : ''}>${nice(esc(text.title))}</h1>`
     : `<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">${esc(text.name)}</h1>`;
-  return `<article class="post in-${text.lang}${short ? ' short' : ''}">${alone ? '' : only(post.texts.map((one) => one.lang))}<p class="when">${when(text)}${text.translated ? translation(text.translated) : ''}</p><div lang="${text.lang}">${title}
-<div class="text">${html(slug, text.body, alone || !i).trim()}</div></div></article>`;
+  return `<article class="post in-${text.lang}${short ? ' short' : ''}">${alone ? '' : only(post.texts.map((one) => one.lang))}<div lang="${text.lang}">${title}
+<div class="text">${html(slug, text.body, { lang: text.lang, eager: alone || !i, hidden: !alone && i > 0 }).trim()}</div></div>
+<p class="when">${when(text)}${text.translated ? translation(text.translated) : ''}</p></article>`;
 };
+
+const named = [...new Set(posts.flatMap(({ slug, texts }) => texts.flatMap(({ body, cover }) => [...picturesIn(body), ...(cover ? [cover] : [])].map((name) => `${slug}/${name}`))))];
+await Promise.all(Array.from({ length: 4 }, async () => { while (named.length) { const [slug, name] = named.pop().split('/'); await prepare(slug, name); } }));
+const coverOf = (post, text) => text.cover && pictures.get(`${post.slug}/${text.cover}`);
 
 for (const post of posts) {
   const { slug, texts } = post;
-  for (const text of texts) {
-    const named = [...text.body.matchAll(/!\[(?:\\.|[^\]])*\]\(([^\s)]+)/g)].map((m) => m[1].replace('.mp4', '.webp')).filter((name) => !name.endsWith('.m4a'));
-    for (const name of [...named, ...(text.cover ? [text.cover] : [])]) pictures.set(`${slug}/${name}`, await smaller(slug, name));
-  }
   const langs = texts.map((text) => text.lang);
   const cards = async (lang) => (await Promise.all(nextTo(post, lang).map(async ({ post: other, part }, i) => {
     const text = other.texts.find((one) => one.lang === lang);
-    let cover = '';
-    if (text.cover && !i) {
-      const p = await smaller(other.slug, text.cover);
-      cover = img(p, { sizes: '(max-width: 720px) calc(100vw - 40px), 490px', style: `aspect-ratio:1/${Math.min(1.1, Math.max(0.5, p.height / p.width)).toFixed(3)}` });
-    } else if (text.cover) {
-      const small = await card(other.slug, text.cover);
-      cover = `<img src="/${small.file}" width="480" height="${small.tall}" alt="" loading="lazy" decoding="async">`;
-    }
+    const p = coverOf(other, text);
+    const cover = !p ? '' : i ? img(await card(p)) : img(p, { sizes: '(max-width: 720px) calc(100vw - 40px), 490px', style: `aspect-ratio:1/${Math.min(1.1, Math.max(0.5, p.height / p.width)).toFixed(3)}` });
     const label = part ? `<b>${part === 'later' ? words('Працяг', 'What came next', 'Ciąg dalszy') : words('Раней', 'Earlier', 'Wcześniej')}</b> ` : '';
     return `<article class="card">${cover}<div lang="${lang}"><h3><a href="/blog/${other.slug}">${nice(esc(text.name))}</a></h3>${!i && text.title && text.lead ? `<p>${nice(esc(text.lead))}</p>` : ''}</div><footer>${label}${time(text.published)}</footer></article>`;
   }))).join('');
@@ -351,9 +481,9 @@ for (const post of posts) {
     const shown = fixed ? texts.filter((text) => text.lang === fixed) : texts;
     const main = shown[0];
     const path = `/blog/${slug}${fixed ? `/${fixed}` : ''}`;
-    const data = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: main.name, inLanguage: main.lang, datePublished: main.published, ...(main.written && { dateCreated: main.written.at(-1).date }), author: { '@type': 'Person', name: 'Aleś Karoza', url: `${site}/` }, ...(main.cover && { image: `${site}/posts/${slug}/${main.cover}` }) };
+    const data = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: main.name, inLanguage: main.lang, datePublished: main.published, ...(main.written && { dateCreated: main.written.at(-1).date }), author: { '@type': 'Person', name: 'Aleś Karoza', url: `${site}/` }, ...(main.cover && { image: site + url(coverOf(post, main).file) }) };
     pages.set(path, page({
-      path, langs, fixed, type: 'article', titles: texts.length > 1 && Object.fromEntries(texts.map((text) => [text.lang, text.name])), title: main.name, about: main.lead, image: main.cover && `posts/${slug}/${main.cover}`,
+      path, langs, fixed, type: 'article', titles: texts.length > 1 && Object.fromEntries(texts.map((text) => [text.lang, text.name])), title: main.name, about: main.lead, image: coverOf(post, main)?.file,
       head: `${alternates(`/blog/${slug}`, langs)}<meta property="article:published_time" content="${main.published}">\n<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n`,
       switcher: switcherFor(`/blog/${slug}`, langs, fixed), body: `<main>${shown.map((text, i) => article(post, text, i, Boolean(fixed))).join('\n')}\n${fixed ? afters[fixed] : Object.values(afters).join('\n')}</main>`, foot: blogFoot,
     }));
@@ -362,16 +492,24 @@ for (const post of posts) {
   if (langs.length > 1) for (const lang of langs) await make(lang);
 }
 
+/** A short post is whole in the list and its date leads to its page; of a longer one there is the beginning, and all of it is a link. */
 const row = async (post, lang, i) => {
   const { slug } = post;
   const text = post.texts.find((one) => one.lang === lang);
-  const big = post.tags.includes('articles') && text.cover;
-  const small = text.cover && !big && await thumb(slug, text.cover);
-  const cover = text.cover ? (big ? img(pictures.get(`${slug}/${text.cover}`), { eager: i === 0 }) : `<img src="/${small.file}" width="264" height="${small.tall}" alt=""${i < 3 ? '' : ' loading="lazy" decoding="async"'}>`) : '';
-  const link = (label) => `<a href="/blog/${slug}">${nice(esc(label))}</a>`;
-  const opening = text.title ? `<h3>${link(text.title)}</h3><p>${nice(esc(text.lead))}</p>` : `<p class="say">${link(text.lead || text.name)}</p>`;
-  return `<article class="item${cover ? (big ? ' big' : ' thumb') : ''}">${big ? cover : ''}<div><div lang="${lang}">${opening}</div><footer>${time(text.published, false)}</footer></div>${big ? '' : cover}</article>`;
+  const link = (label) => `<a href="/blog/${slug}">${label}</a>`;
+  const p = coverOf(post, text);
+  if (isShort(text.body)) {
+    // A cover that is not among the pictures of the text stands beside it.
+    const aside = p && !picturesIn(text.body).includes(text.cover);
+    return `<article class="item whole${aside ? ' thumb' : ''}"><div><div lang="${lang}">${text.title ? `<h3>${link(nice(esc(text.title)))}</h3>` : ''}<div class="text${text.title ? '' : ' say'}">${html(slug, text.body, { lang, eager: i === 0, narrow: true, hidden: i === Infinity }).trim()}</div></div><footer>${link(time(text.published, false))}</footer></div>${aside ? `<a href="/blog/${slug}" tabindex="-1" aria-hidden="true">${img(await thumb(p), { lazy: !(i < 3) })}</a>` : ''}</article>`;
+  }
+  const big = p && post.tags.includes('articles');
+  const cover = !p ? '' : big ? img(p, { eager: i === 0 }) : img(await thumb(p), { lazy: !(i < 3) });
+  const beginning = text.title ? `<h3>${link(nice(esc(text.title)))}</h3><p>${nice(esc(text.lead))}</p>` : `<p class="say">${link(nice(esc(text.lead || text.name)))}</p>`;
+  return `<article class="item${cover ? (big ? ' big' : ' thumb') : ''}">${big ? cover : ''}<div><div lang="${lang}">${beginning}</div><footer>${time(text.published, false)}<span class="on" aria-hidden="true">${words('Чытаць далей', 'Read on', 'Czytaj dalej')}</span></footer></div>${big ? '' : cover}</article>`;
 };
+/** A list is given in parts, so that the first one comes at once; the next one is a page of its own, /blog/be/2, which blog.js adds to the end. */
+const PART = 20;
 /** A list for each language holds only the posts in it: the plain address has all the lists and shows the reader's, or another one with a note when there is none. */
 const list = async (path, names, fits) => {
   const current = path.slice('/blog'.length);
@@ -386,15 +524,16 @@ const list = async (path, names, fits) => {
     return just(lang, `<div class="${lang}"><ul class="tags">${link('', words('Усё', 'All', 'Wszystko'))}${MAIN_TAGS.filter((tag) => used.includes(tag)).map((tag) => link(`/${tag}`, tagName(tag))).join('')}</ul>
 <details><summary>${words('Іншыя тэмы і гады', 'More topics and years', 'Inne tematy i lata')}</summary><ul class="tags">${rest.map((tag) => link(`/${tag}`, tagName(tag))).join('')}</ul><ul class="tags">${years.map((year) => link(`/${year}`, year)).join('')}</ul></details></div>`);
   };
-  const rowsIn = async (lang, eager, alone) => {
+  const rowsIn = async (lang, eager, alone, part = 1) => {
     let year = '';
     const rows = [];
-    for (const [i, post] of shown[lang].entries()) {
+    for (const [i, post] of shown[lang].slice((part - 1) * PART, part * PART).entries()) {
       const y = published(post, lang).slice(0, 4);
       if (y !== year) { year = y; if (current !== `/${y}`) rows.push(`<h2 class="year">${y}</h2>`); }
       rows.push(await row(post, lang, eager ? i : Infinity));
     }
-    const made = `<div class="in-${lang}">${alone ? '' : note(lang)}${rows.join('\n')}</div>`;
+    const more = shown[lang].length > part * PART ? `<p class="more"><a href="${path}/${lang}/${part + 1}" rel="next">${words('Ранейшыя допісы', 'Older posts', 'Starsze wpisy')}</a></p>` : '';
+    const made = `<div class="in-${lang}">${alone ? '' : note(lang)}<div class="rows">${rows.join('\n')}</div>${more}</div>`;
     // Where every language has posts, a list is seen only by its own readers.
     return langs.length === ALL.length ? just(lang, made) : made;
   };
@@ -404,13 +543,15 @@ const list = async (path, names, fits) => {
     pl: `Nie ma tu wpisów po polsku, dlatego są ${IN[instead].pl}.`,
   })[lang]))}</p>` : '');
   const titles = current ? { be: `${names.be} · Алесь Кароза`, en: `${names.en} · Aleś Karoza`, pl: `${names.pl} · Aleś Karoza` } : { be: 'Блог Алеся Карозы', en: 'Aleś Karoza’s blog', pl: 'Blog Alesia Karozy' };
-  for (const fixed of [undefined, ...langs]) {
+  const parts = [[undefined, 1], ...langs.flatMap((lang) => Array.from({ length: Math.ceil(shown[lang].length / PART) }, (_, i) => [lang, i + 1]))];
+  for (const [fixed, part] of parts) {
     const lang = fixed ?? langs[0];
-    const { slug, texts } = shown[lang].find((post) => post.texts.find((text) => text.lang === lang).cover) ?? {};
-    pages.set(path + (fixed ? `/${fixed}` : ''), page({
-      path: path + (fixed ? `/${fixed}` : ''), canonical: path + (fixed && langs.length > 1 ? `/${fixed}` : ''), langs, fixed, own: true, titles, title: titles[lang],
-      image: slug && `posts/${slug}/${texts.find((text) => text.lang === lang).cover}`, head: alternates(path, langs), switcher: switcherFor(path, langs, fixed),
-      body: `<main class="list"><h1>${words(...ALL.map((l) => esc(names[l])))}</h1>${(fixed ? [fixed] : ALL).map(nav).join('')}\n${fixed ? await rowsIn(fixed, true, true) : (await Promise.all(langs.map((l) => rowsIn(l, l === lang)))).join('\n')}</main>`, foot: blogFoot,
+    const first = shown[lang].slice((part - 1) * PART).find((post) => post.texts.find((text) => text.lang === lang).cover);
+    const own = path + (fixed ? `/${fixed}` : '') + (part > 1 ? `/${part}` : '');
+    pages.set(own, page({
+      path: own, canonical: part > 1 || (fixed && langs.length > 1) ? own : path, langs, fixed, own: true, titles, title: titles[lang] + (part > 1 ? ` · ${part}` : ''),
+      image: first && coverOf(first, first.texts.find((text) => text.lang === lang)).file, head: part > 1 ? '' : alternates(path, langs), switcher: switcherFor(path, langs, fixed),
+      body: `<main class="list"><h1>${words(...ALL.map((l) => esc(names[l])))}</h1>${(fixed ? [fixed] : ALL).map(nav).join('')}\n${fixed ? await rowsIn(fixed, true, true, part) : (await Promise.all(langs.map((l) => rowsIn(l, l === lang)))).join('\n')}</main>`, foot: blogFoot,
     }));
   }
 };
@@ -426,7 +567,8 @@ const experiment = async ({ address, published, ...about }, i) => {
   const file = `lab/${address}/cover.webp`;
   for (const need of [`lab/${address}.html`, file]) if (!existsSync(at(need))) fail(`lab/experiments.json: ${need} is missing`);
   const shown = (lang, { title, lead }) => `<div class="${lang}" lang="${lang}"><h3><a href="/lab/${address}">${nice(esc(title))}</a></h3><p>${nice(esc(lead))}</p></div>`;
-  return `<article class="item big">${img({ file, ...await size(file) }, { eager: !i })}<div>${ALL.map((lang) => shown(lang, about[lang])).join('')}<footer>${time(published)}</footer></div></article>`;
+  const { width, height } = await sharp(at(file)).metadata();
+  return `<article class="item big">${img({ file, width, height, round: await canRound(at(file)), copies: [] }, { eager: !i })}<div>${ALL.map((lang) => shown(lang, about[lang])).join('')}<footer>${time(published)}</footer></div></article>`;
 };
 const labTitles = { be: 'Лабараторыя · Алесь Кароза', en: 'Lab · Aleś Karoza', pl: 'Laboratorium · Aleś Karoza' };
 const labBody = `<main class="list"><h1>${words('Лабараторыя', 'Lab', 'Laboratorium')}</h1>\n${(await Promise.all(experiments.map(experiment))).join('\n')}</main>`;
@@ -454,9 +596,10 @@ for (const lang of ALL) {
 // On a page in one language links go to pages in the same language, where there are such
 
 for (const [path, text] of pages) {
-  const lang = /\/(\w\w)$/.exec(path)?.[1];
+  const lang = /\/([a-z]{2})(?:\/\d+)?$/.exec(path)?.[1];
   if (!LANGS[lang]) continue;
-  pages.set(path, just(lang, text).replace(/<a ([^>]*)href="(\/[^"#]*)(?=["#])/g, (all, before, href) => {
+  // The next parts of a list are also shown to readers of another language, so they keep the words in all of them.
+  pages.set(path, (/\d$/.test(path) ? text : just(lang, text)).replace(/<a ([^>]*)href="(\/[^"#]*)(?=["#])/g, (all, before, href) => {
     const same = `${href === '/' ? '' : href}/${lang}`;
     return pages.has(same) ? `<a ${before}href="${same}` : all;
   }));
@@ -470,10 +613,10 @@ for (const [path, text] of pages) {
 
 // Writing
 
-const absolute = (text) => text.replace(/(src|href|poster)="\//g, `$1="${site}/`).replace(/ (srcset|sizes|style|loading|decoding|fetchpriority)="[^"]*"/g, '');
+const absolute = (text) => text.replace(/<source [^>]*>|<\/?picture>/g, '').replace(/(src|href|poster)="\//g, `$1="${site}/`).replace(/ (sizes|style|class|loading|decoding|fetchpriority)="[^"]*"/g, '');
 const feed = posts.slice(0, 20).map((post) => {
   const { first, slug } = post;
-  return `<item><title>${esc(first.name)}</title><link>${site}/blog/${slug}</link><guid>${site}/blog/${slug}</guid><pubDate>${new Date(first.published).toUTCString()}</pubDate><description>${esc(absolute(html(slug, first.body)))}</description></item>`;
+  return `<item><title>${esc(first.name)}</title><link>${site}/blog/${slug}</link><guid>${site}/blog/${slug}</guid><pubDate>${new Date(first.published).toUTCString()}</pubDate><description>${esc(absolute(html(slug, first.body, { lang: first.lang })))}</description></item>`;
 });
 rmSync(at('blog'), { recursive: true, force: true });
 for (const [path, text] of pages) write(`${path.slice(1)}.html`, text);
@@ -488,7 +631,8 @@ write('sitemap.xml', `<?xml version="1.0" encoding="utf-8"?>
 ${['/', ...[...pages].filter(([path, text]) => text.includes(`<link rel="canonical" href="${site}${path}"`)).map(([path]) => path), ...experiments.map(({ address }) => `/lab/${address}`)].map((path) => `<url><loc>${site}${path}</loc></url>`).join('\n')}
 </urlset>
 `);
-for (const slug of existsSync(at('img')) ? readdirSync(at('img')) : []) {
+write(KEPT, `${JSON.stringify(Object.fromEntries(Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1))), null, 0).replaceAll('},"', '},\n"')}\n`);
+for (const { name: slug } of readdirSync(at('img'), { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
   for (const name of readdirSync(at('img', slug))) if (!made.has(`img/${slug}/${name}`)) rmSync(at('img', slug, name));
   if (!readdirSync(at('img', slug)).length) rmSync(at('img', slug), { recursive: true });
 }

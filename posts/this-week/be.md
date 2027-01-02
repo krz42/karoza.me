@@ -1,3 +1,0 @@
-Гэты тыдзень нейкі такі...
-
-![Комікс: «What a week, huh?» — «Captain, it’s Wednesday»](1.webp)

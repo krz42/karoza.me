@@ -27,16 +27,36 @@ On a phone `t.me/s/…` on the front page and in short links becomes `t.me/…`,
 
 ## Blog
 
-- `posts/<address>/`: one post, at `karoza.me/blog/<address>`. `<language>.md` is the text (`be`, `en`, `pl`), its first line `# …` the title, if there is one; `post.json` holds the tags and, for each language, when it was published, when and where it was written (if that differs) and the cover (shown in the list and in previews of links; on the page itself only if the text has it); the pictures are `.webp`, a video is `video.mp4` with its first picture `video.webp` (a second one `video-2.mp4` and `video-2.webp`), a sound is `.m4a`; both are put in the text like a picture; a link is words of the text that name what opens, or a short address like `windows93.net`, without `https://`, `www.`, parameters or a slash at the end
-  - `"translated": "ru"` beside a language: the text was written in Russian and translated later; readers see a note under the date
-  - `"continues": "<address>"`: the earlier post whose story this one goes on with; readers see "What came next" under one and "Earlier" under the other
-  - `"related": ["<address>"]`: posts close to it, for both sides; the rest of "Read next" is found by rare words and tags
-- `posts/tags.json`: the address of each tag and its name in Belarusian, English and Polish
-- `make-blog.mjs`: makes `blog.html`, `blog/`, `img/` (smaller pictures), the feed and `sitemap.xml` from `posts/`, and `lab.html`; it stops at a missing picture, an unknown tag, a link that shows a raw address or a link to a post that does not exist
+`posts/` is a folder of ordinary Markdown notes: it opens in Obsidian as a vault, and can be taken to any other place where Markdown is read.
+
+- `posts/<address>/`: one post with its pictures, at `karoza.me/blog/<address>`. `<address>.md` is the text, a first line `# …` the title, if there is one; `<address>.en.md` or `<address>.pl.md` a translation
+- The properties at the top of a note:
+  - `date`: when it was published, by the clock in Warsaw. A note without it is a draft and is not on the site
+  - `tags`: their addresses from `posts/tags.json`, where each has its name in Belarusian, English and Polish
+  - `cover`: the picture for the lists and for previews of links; on the page itself only if the text has it
+  - `lang`: the language of the main text, if it is not Belarusian
+  - `written`: when and where it was written, if that differs: `2026-02-22, Варшава-Урсус`, or a list of such
+  - `translated: ru`: the text was written in Russian and translated later; readers see a note beside the date
+  - `lead`: the words for the lists, if the beginning of the text does not suit
+  - `timely: true`: the worth of the post passed with its moment (news, a greeting, an event). It is offered under another post only when one continues the other; the rest are offered always
+  - `continues: "[[address]]"`: the earlier post whose story this one goes on with; readers see "What came next" under one and "Earlier" under the other
+  - `related: ["[[address]]"]`: posts close to it, for both sides; the rest of "Read next" is found by rare words and tags
+  - a translation has its own `date`, `written`, `cover` and `lead`; the rest is said once, in the main note
+- In the text:
+  - a picture is `![what it shows](1.webp)` or `![[1.webp]]`, also `.jpg` or `.png`; a line in italics right under it is its caption; several in a row make a gallery
+  - a video is `video.mp4` with its first picture `video.webp`, a sound is `.m4a`; both are put in like a picture
+  - `> [!info]` is set apart, `> [!question]- Title` opens under its title
+  - a link to another post is `[words](../address/address.md)` or `[[address|words]]`; a link is words of the text that name what opens, or a short address like `windows93.net`, without `https://`, `www.`, parameters or a slash at the end
+- `make-blog.mjs`: makes `blog.html`, `blog/`, `img/`, the feed and `sitemap.xml` from `posts/`, and `lab.html`. It stops at a missing picture, an unknown tag or property, a link that shows a raw address, a link to a post that does not exist, or a photograph that says where it was taken
+  - A short post (up to 1000 characters, no headings) is whole in the lists; of a longer one there is the beginning, always to the end of a sentence
+  - A list is given by 20 posts, the next ones are at `/blog/be/2` and so on
+  - `img/` holds lighter copies of pictures in AVIF and the small ones for the lists; `img/made.json` remembers what they were made from, so that only a changed picture is made again
+- `pictures.mjs`: sees whether the corners of a picture may be rounded: not with a thin frame, see-through corners or a drawing that reaches the edge, such as a flag
+- `blog.js`: pictures over the page, lists that go on by themselves, a link fetched before the click. Everything can be read without it
 - `blog.css`: the look, put inside every page
 - `fonts/`: Inter and Literata, only the letters used here, under the [SIL Open Font License](fonts/LICENSE.txt)
 
-To add a post, make its folder in `posts/`, then run (Node 22 or later):
+To add a post, make its folder in `posts/` with a note of the same name, then run (Node 22 or later):
 
 ```bash
 npm install
