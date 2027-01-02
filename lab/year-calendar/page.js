@@ -1,5 +1,5 @@
 import {
-  BLACK, EVERY, FIRSTS, FORMATS, GRADE, LANGUAGES, STYLES, TAGS, WEEK, dayNumber, defaults, fileName, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekFrom, weekday, withYear, yearFor,
+  BLACK, EVERY, FIRSTS, FORMATS, GRADE, LANGUAGES, STYLES, TAGS, WEEK, dayNumber, script, defaults, fileName, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekFrom, weekday, withYear, yearFor,
 } from './calendar.js';
 import { countries, firstYear, lastYear, weekStarts, zones } from './countries.js';
 import { TEXT } from './text.js';
@@ -8,7 +8,9 @@ const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(max-width: 600px), (max-width: 860px) and (orientation: portrait), (pointer: coarse) and (max-height: 480px)'); // upright or on its side
 
 const languages = navigator.languages ?? [navigator.language];
-const language = speak(...Object.keys(TEXT)); // the rule of the whole site, <script id="reader"> in the page
+let chosen;
+try { chosen = sessionStorage.lang; } catch {}
+const language = script(speak(...Object.keys(TEXT)), [chosen, ...languages]); // the rule of the whole site, <script id="reader"> in the page
 const thisYear = () => Math.min(lastYear, Math.max(firstYear, yearFor(new Date())));
 const known = { firstYear, lastYear, codes: countries.map(([code]) => code) };
 const home = homeCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, languages, zones, known.codes);

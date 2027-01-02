@@ -142,6 +142,7 @@ export function styleOf(state, holidays, number) {
 
 const MONTHS = {
   be: 'Сту Лют Сак Кра Тра Чэр Ліп Жні Вер Кас Ліс Сне',
+  'be-latn': 'Stu Lut Sak Kra Tra Čer Lip Žni Vier Kas Lis Śnie',
   cs: 'Led Úno Bře Dub Kvě Čvn Čvc Srp Zář Říj Lis Pro',
   de: 'Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez',
   et: 'Jaan Veebr Märts Apr Mai Juuni Juuli Aug Sept Okt Nov Dets',
@@ -156,12 +157,14 @@ const MONTHS = {
   pl: 'Sty Lut Mar Kwi Maj Cze Lip Sie Wrz Paź Lis Gru',
   pt: 'Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez',
   ro: 'Ian Feb Mar Apr Mai Iun Iul Aug Sep Oct Nov Dec',
-  sr: 'Jan Feb Mar Apr Maj Jun Jul Avg Sep Okt Nov Dec',
+  sr: 'Јан Феб Мар Апр Мај Јун Јул Авг Сеп Окт Нов Дец',
+  'sr-latn': 'Jan Feb Mar Apr Maj Jun Jul Avg Sep Okt Nov Dec',
   sv: 'Jan Feb Mar Apr Maj Jun Jul Aug Sep Okt Nov Dec',
   uk: 'Січ Лют Бер Кві Тра Чер Лип Сер Вер Жов Лис Гру',
 };
 export const WEEK = {
   be: 'Пн Аў Ср Чц Пт Сб Нд',
+  'be-latn': 'Pn Aŭ Sr Čc Pt Sb Nd',
   cs: 'Po Út St Čt Pá So Ne',
   de: 'Mo Di Mi Do Fr Sa So',
   et: 'E T K N R L P',
@@ -176,12 +179,19 @@ export const WEEK = {
   pl: 'Pn Wt Śr Cz Pt So Nd',
   pt: 'Seg Ter Qua Qui Sex Sáb Dom',
   ro: 'Lu Ma Mi Jo Vi Sâ Du',
-  sr: 'Po Ut Sr Če Pe Su Ne',
+  sr: 'По Ут Ср Че Пе Су Не',
+  'sr-latn': 'Po Ut Sr Če Pe Su Ne',
   sv: 'Må Ti On To Fr Lö Sö',
   uk: 'Пн Вт Ср Чт Пт Сб Нд',
 };
 export const LANGUAGES = Object.keys(WEEK);
-export const TAGS = { pt: 'pt-PT', sr: 'sr-Latn' }; // where two letters do not say enough: Portuguese of Portugal, Serbian in Latin letters
+export const TAGS = { 'be-latn': 'be-Latn', pt: 'pt-PT', 'sr-latn': 'sr-Latn' }; // what a browser calls them: two languages in Latin letters, Portuguese of Portugal
+
+// A language with two scripts: a browser names the Latin one (sr-Latn-RS); without a name it is Cyrillic, and in Montenegro Latin.
+export const script = (lang, tags) => {
+  const tag = tags.find((one) => one?.toLowerCase().split('-')[0] === lang) ?? '';
+  return LANGUAGES.includes(`${lang}-latn`) && /-latn|^sr-me/i.test(tag) ? `${lang}-latn` : lang;
+};
 const PT = 25.4 / 72;
 const CAP = 0.711; // the height of a digit, in the size of the type
 const DIGIT = words[0][0] / unitsPerEm;
