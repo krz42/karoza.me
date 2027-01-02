@@ -1,15 +1,15 @@
 import {
-  BLACK, EVERY, FORMATS, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fileName, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekday, withYear, yearFor,
+  BLACK, EVERY, FIRSTS, FORMATS, GRADE, LANGUAGES, STYLES, WEEK, dayNumber, defaults, fileName, fromQuery, gray, homeCountry, ink, isoDate, layout, outline, pdf, setWeekday, styleOf, svg, toQuery, typeset, weekFrom, weekday, withYear, yearFor,
 } from './calendar.js';
-import { countries, firstYear, lastYear, zones } from './countries.js';
+import { countries, firstYear, lastYear, weekStarts, zones } from './countries.js';
 
 const TEXT = {
   be: {
-    name: 'Беларуская', home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
+    name: 'Беларуская', short: 'Бел', language: 'Мова', home: 'Алесь Кароза', title: (year) => `Каляндар на ${year} год`, page: 'Каляндар на год для друку', year: 'Год',
     why: 'Надрукуй каляндар у бліжэйшай друкарні і адзначай на ім маркерам дні нараджэння, водпускі і памятныя даты, запісвай усё важнае. Калі год скончыцца, застанецца ўспамін, не горшы за фотаальбом.',
-    format: 'Фармат', vertical: 'Вертыкальны', horizontal: 'Гарызантальны', quarters: 'Водступ паміж кварталамі',
+    format: 'Фармат', vertical: 'Вертыкальны', horizontal: 'Гарызантальны', quarters: 'Водступ паміж кварталамі', first: 'Першы дзень тыдня',
     week: 'Дні тыдня', holidays: 'Святочныя дні', date: 'Дакладны дзень', every: 'Кожны … дзень',
-    months: 'студзеня лютага сакавіка красавіка траўня чэрвеня ліпеня жніўня верасня кастрычніка лістапада снежня',
+    months: 'студзеня лютага сакавіка красавіка траўня чэрвеня ліпеня жніўня верасня кастрычніка лістапада снежня', on: (day, month) => `${day} ${month}`,
     weekdays: ['панядзелак', 'аўторак', 'серада', 'чацвер', 'пятніца', 'субота', 'нядзеля'],
     style: 'Стыль', styles: ['тонкі', 'тлусты', 'тонкі паўпразрысты', 'тлусты паўпразрысты'], edit: 'Змяніць стыль', weight: 'Таўшчыня', clear: 'Празрыстасць', reset: 'Скінуць',
     country: 'Краіна', nth: 'Кожны', ordinal: (n) => `-${n % 10 === 2 || n % 10 === 3 ? (n % 100 === 12 || n % 100 === 13 ? 'ы' : 'і') : 'ы'} дзень`, from: 'Пачынаючы з',
@@ -18,45 +18,87 @@ const TEXT = {
     download: 'Спампаваць PDF, A2', downloading: 'PDF спампоўваецца',
     keys: 'Стрэлкі выбіраюць дзень, Enter вылучае яго, плюс і мінус мяняюць маштаб, 0 паказвае ўвесь аркуш',
   },
-  pl: {
-    name: 'Polski', home: 'Aleś Karoza', title: (year) => `Kalendarz na ${year} rok`, page: 'Kalendarz roczny do druku', year: 'Rok',
-    why: 'Wydrukuj kalendarz w najbliższej drukarni i zaznaczaj na nim markerem urodziny, urlopy i pamiętne daty, zapisuj wszystko, co ważne. Gdy rok się skończy, zostanie pamiątka nie gorsza niż album ze zdjęciami.',
-    format: 'Format', vertical: 'Pionowy', horizontal: 'Poziomy', quarters: 'Odstęp między kwartałami',
-    week: 'Dni tygodnia', holidays: 'Święta', date: 'Konkretny dzień', every: 'Co … dni',
-    months: 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia',
-    weekdays: ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'],
-    style: 'Styl', styles: ['cienki', 'gruby', 'cienki półprzezroczysty', 'gruby półprzezroczysty'], edit: 'Zmień styl', weight: 'Grubość', clear: 'Przezroczystość', reset: 'Przywróć',
-    country: 'Kraj', nth: 'Co', ordinal: () => 'dni', from: 'Począwszy od',
-    add: 'Dodaj', remove: 'Usuń', removed: 'Usunięto', undo: 'Cofnij',
-    failed: 'Nie udało się wczytać świąt.', again: 'Spróbuj ponownie', check: 'Sprawdź daty. Źródło:',
-    download: 'Pobierz PDF, A2', downloading: 'Pobieranie PDF',
-    keys: 'Strzałki wybierają dzień, Enter go wyróżnia, plus i minus zmieniają powiększenie, 0 pokazuje cały arkusz',
+  de: {
+    name: 'Deutsch', short: 'Deu', language: 'Sprache', home: 'Aleś Karoza', title: (year) => `Kalender ${year}`, page: 'Jahreskalender zum Ausdrucken', year: 'Jahr',
+    why: 'Lass den Kalender im nächsten Copyshop drucken, markiere darauf mit einem Filzstift Geburtstage, Urlaub und besondere Tage und schreib alles Wichtige auf. Am Ende des Jahres bleibt dir eine Erinnerung, die einem Fotoalbum in nichts nachsteht.',
+    format: 'Format', vertical: 'Hochformat', horizontal: 'Querformat', quarters: 'Abstand zwischen Quartalen', first: 'Erster Wochentag',
+    week: 'Wochentage', holidays: 'Feiertage', date: 'Einzelner Tag', every: 'Jeder … Tag',
+    months: 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember', on: (day, month) => `${day}. ${month}`,
+    weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+    style: 'Stil', styles: ['dünn', 'fett', 'dünn, halbtransparent', 'fett, halbtransparent'], edit: 'Stil ändern', weight: 'Strichstärke', clear: 'Transparenz', reset: 'Zurücksetzen',
+    country: 'Land', nth: 'Jeder', ordinal: () => '. Tag', from: 'Ab',
+    add: 'Hinzufügen', remove: 'Entfernen', removed: 'Entfernt', undo: 'Rückgängig',
+    failed: 'Die Feiertage konnten nicht geladen werden.', again: 'Erneut versuchen', check: 'Bitte prüfe die Angaben. Quelle:',
+    download: 'PDF in A2 herunterladen', downloading: 'PDF wird heruntergeladen',
+    keys: 'Mit den Pfeiltasten wählst du einen Tag, Enter hebt ihn hervor, mit Plus und Minus zoomst du, 0 zeigt das ganze Blatt',
   },
   en: {
-    name: 'English', home: 'Aleś Karoza', title: (year) => `Calendar for ${year}`, page: 'Year calendar for print', year: 'Year',
-    why: 'Print the calendar at the nearest print shop, mark birthdays, vacations and memorable dates on it with a marker, and write down what matters. When the year is over, you have a keepsake as good as a photo album.',
-    format: 'Format', vertical: 'Vertical', horizontal: 'Horizontal', quarters: 'Space between quarters',
-    week: 'Days of the week', holidays: 'Holidays', date: 'Exact day', every: 'Every … day',
-    months: 'January February March April May June July August September October November December',
+    name: 'English', short: 'Eng', language: 'Language', home: 'Aleś Karoza', title: (year) => `${year} calendar`, page: 'Printable yearly calendar', year: 'Year',
+    why: 'Get the calendar printed at a local print shop, mark birthdays, vacations and special dates on it, and write down everything that matters. When the year is over, you’ll have a keepsake as good as a photo album.',
+    format: 'Layout', vertical: 'Portrait', horizontal: 'Landscape', quarters: 'Space between quarters', first: 'Week starts on',
+    week: 'Days of the week', holidays: 'Holidays', date: 'Specific day', every: 'Every Nth day',
+    months: 'January February March April May June July August September October November December', on: (day, month) => `${month} ${day}`,
     weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-    style: 'Style', styles: ['thin', 'bold', 'thin, half-transparent', 'bold, half-transparent'], edit: 'Edit the style', weight: 'Weight', clear: 'Transparency', reset: 'Reset',
+    style: 'Style', styles: ['thin', 'bold', 'thin, semi-transparent', 'bold, semi-transparent'], edit: 'Edit style', weight: 'Weight', clear: 'Transparency', reset: 'Reset',
     country: 'Country', nth: 'Every', ordinal: (n) => `${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'} day`, from: 'Starting from',
     add: 'Add', remove: 'Remove', removed: 'Removed', undo: 'Undo',
-    failed: 'The holidays did not load.', again: 'Try again', check: 'Check dates. Data:',
-    download: 'Download PDF, A2', downloading: 'Downloading the PDF',
-    keys: 'Arrows choose a day, Enter marks it, plus and minus zoom, 0 shows the whole sheet',
+    failed: 'Couldn’t load the holidays.', again: 'Try again', check: 'Double-check the dates. Source:',
+    download: 'Download A2 PDF', downloading: 'Downloading PDF',
+    keys: 'Arrow keys select a day, Enter marks it, plus and minus zoom, 0 shows the whole sheet',
+  },
+  es: {
+    name: 'Español', short: 'Esp', language: 'Idioma', home: 'Aleś Karoza', title: (year) => `Calendario ${year}`, page: 'Calendario anual para imprimir', year: 'Año',
+    why: 'Imprime el calendario en la imprenta más cercana, señala con un marcador los cumpleaños, las vacaciones y las fechas especiales, y anota todo lo importante. Cuando acabe el año, te quedará un recuerdo tan bueno como un álbum de fotos.',
+    format: 'Formato', vertical: 'Vertical', horizontal: 'Horizontal', quarters: 'Espacio entre trimestres', first: 'Inicio de la semana',
+    week: 'Días de la semana', holidays: 'Días festivos', date: 'Fecha concreta', every: 'Cada … días',
+    months: 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre', on: (day, month) => `${day} de ${month}`,
+    weekdays: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+    style: 'Estilo', styles: ['fino', 'grueso', 'fino semitransparente', 'grueso semitransparente'], edit: 'Cambiar el estilo', weight: 'Grosor', clear: 'Transparencia', reset: 'Restablecer',
+    country: 'País', nth: 'Cada', ordinal: () => 'días', from: 'A partir del',
+    add: 'Añadir', remove: 'Quitar', removed: 'Quitado', undo: 'Deshacer',
+    failed: 'No se pudieron cargar los días festivos.', again: 'Reintentar', check: 'Revisa las fechas. Fuente:',
+    download: 'Descargar PDF en A2', downloading: 'Descargando el PDF',
+    keys: 'Usa las flechas para elegir un día, Enter para resaltarlo, más y menos para cambiar el zoom y 0 para ver la hoja entera',
+  },
+  fr: {
+    name: 'Français', short: 'Fra', language: 'Langue', home: 'Aleś Karoza', title: (year) => `Calendrier ${year}`, page: 'Calendrier annuel à imprimer', year: 'Année',
+    why: 'Faites imprimer le calendrier chez l’imprimeur le plus proche, marquez-y au feutre les anniversaires, les vacances et les dates importantes, et notez tout ce qui compte. À la fin de l’année, il vous restera un souvenir qui vaut bien un album photo.',
+    format: 'Format', vertical: 'Portrait', horizontal: 'Paysage', quarters: 'Espace entre les trimestres', first: 'Début de la semaine',
+    week: 'Jours de la semaine', holidays: 'Jours fériés', date: 'Date précise', every: 'Tous les … jours',
+    months: 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre', on: (day, month) => `${day === 1 ? '1er' : day} ${month}`,
+    weekdays: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
+    style: 'Style', styles: ['fin', 'gras', 'fin semi-transparent', 'gras semi-transparent'], edit: 'Modifier le style', weight: 'Épaisseur', clear: 'Transparence', reset: 'Réinitialiser',
+    country: 'Pays', nth: 'Tous les', ordinal: () => 'jours', from: 'À partir du',
+    add: 'Ajouter', remove: 'Supprimer', removed: 'Supprimé', undo: 'Annuler',
+    failed: 'Les jours fériés n’ont pas pu être chargés.', again: 'Réessayer', check: 'Vérifiez les dates. Source\u00a0:',
+    download: 'Télécharger le PDF en A2', downloading: 'Téléchargement du PDF',
+    keys: 'Utilisez les flèches pour choisir un jour, Entrée pour le mettre en valeur, plus et moins pour changer le zoom et 0 pour afficher la feuille entière',
+  },
+  pl: {
+    name: 'Polski', short: 'Pol', language: 'Język', home: 'Aleś Karoza', title: (year) => `Kalendarz na ${year} rok`, page: 'Kalendarz roczny do druku', year: 'Rok',
+    why: 'Wydrukuj kalendarz w najbliższej drukarni, zaznaczaj na nim markerem urodziny, urlopy i ważne daty i zapisuj wszystko, co istotne. Gdy rok się skończy, zostanie ci pamiątka równie dobra jak album ze zdjęciami.',
+    format: 'Format', vertical: 'Pionowy', horizontal: 'Poziomy', quarters: 'Odstęp między kwartałami', first: 'Początek tygodnia',
+    week: 'Dni tygodnia', holidays: 'Święta', date: 'Konkretny dzień', every: 'Co … dni',
+    months: 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia', on: (day, month) => `${day} ${month}`,
+    weekdays: ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'],
+    style: 'Styl', styles: ['cienki', 'gruby', 'cienki półprzezroczysty', 'gruby półprzezroczysty'], edit: 'Zmień styl', weight: 'Grubość', clear: 'Przezroczystość', reset: 'Resetuj',
+    country: 'Kraj', nth: 'Co', ordinal: () => 'dni', from: 'Od',
+    add: 'Dodaj', remove: 'Usuń', removed: 'Usunięto', undo: 'Cofnij',
+    failed: 'Nie udało się wczytać świąt.', again: 'Spróbuj ponownie', check: 'Sprawdź daty. Źródło:',
+    download: 'Pobierz PDF, A2', downloading: 'Pobieranie pliku PDF',
+    keys: 'Strzałki wybierają dzień, Enter go wyróżnia, plus i minus zmieniają powiększenie, 0 pokazuje cały arkusz',
   },
   uk: {
-    name: 'Українська', home: 'Алесь Кароза', title: (year) => `Календар на ${year} рік`, page: 'Календар на рік для друку', year: 'Рік',
-    why: 'Надрукуй календар у найближчій друкарні й позначай на ньому маркером дні народження, відпустки й пам’ятні дати, записуй усе важливе. Коли рік скінчиться, залишиться спогад, не гірший за фотоальбом.',
-    format: 'Формат', vertical: 'Вертикальний', horizontal: 'Горизонтальний', quarters: 'Відступ між кварталами',
+    name: 'Українська', short: 'Укр', language: 'Мова', home: 'Алесь Кароза', title: (year) => `Календар на ${year} рік`, page: 'Календар на рік для друку', year: 'Рік',
+    why: 'Надрукуй календар у найближчій друкарні й позначай на ньому маркером дні народження, відпустки й пам’ятні дати, записуй усе важливе. Коли рік закінчиться, залишиться спогад, не гірший за фотоальбом.',
+    format: 'Формат', vertical: 'Вертикальний', horizontal: 'Горизонтальний', quarters: 'Проміжок між кварталами', first: 'Перший день тижня',
     week: 'Дні тижня', holidays: 'Свята', date: 'Конкретний день', every: 'Кожен … день',
-    months: 'січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня',
+    months: 'січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня', on: (day, month) => `${day} ${month}`,
     weekdays: ['понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота', 'неділя'],
     style: 'Стиль', styles: ['тонкий', 'жирний', 'тонкий напівпрозорий', 'жирний напівпрозорий'], edit: 'Змінити стиль', weight: 'Товщина', clear: 'Прозорість', reset: 'Скинути',
     country: 'Країна', nth: 'Кожен', ordinal: () => '-й день', from: 'Починаючи з',
     add: 'Додати', remove: 'Прибрати', removed: 'Прибрано', undo: 'Повернути',
-    failed: 'Свята не завантажилися.', again: 'Спробувати ще раз', check: 'Перевір дати. Дані:',
+    failed: 'Свята не завантажилися.', again: 'Спробувати ще раз', check: 'Перевір дати. Джерело:',
     download: 'Завантажити PDF, A2', downloading: 'PDF завантажується',
     keys: 'Стрілки вибирають день, Enter виділяє його, плюс і мінус змінюють масштаб, 0 показує весь аркуш',
   },
@@ -69,7 +111,8 @@ const language = speak(...Object.keys(TEXT)); // the rule of the whole site, <sc
 const thisYear = () => Math.min(lastYear, Math.max(firstYear, yearFor(new Date())));
 const known = { firstYear, lastYear, codes: countries.en.map(([code]) => code) };
 const home = homeCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, languages, zones, known.codes);
-const fromAddress = () => fromQuery(location.search, defaults(thisYear(), language, home), known);
+const first = { sat: 5, sun: 6 }[Object.keys(weekStarts).find((day) => weekStarts[day].split(' ').includes(home))]; // as in the country whose holidays come first
+const fromAddress = () => fromQuery(location.search, defaults(thisYear(), language, home, first), known);
 
 let state = fromAddress();
 let editing = ''; // the block whose style is being edited
@@ -153,7 +196,7 @@ function blockOf({ days, country, from, every }, block) {
   const s = t();
   const title = days ? s.week : country ? s.holidays : every ? s.every : s.date;
   const date = (label, limits) => `<input type="date" aria-label="${label}" data-date="${block}" data-key="first-${every ? 'from-' : ''}${block}" required value="${isoDate(from)}"${limits}>`;
-  const body = days ? `<div class="week">${WEEK[state.lang].split(' ').map((name, day) => `<label><input type="checkbox" data-weekday="${day}" data-block="${block}" data-key="${day ? `day-${day}` : 'first'}-${block}" aria-label="${s.weekdays[day]}"${days.includes(day) ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>`
+  const body = days ? `<div class="week">${weekFrom(state.first).map((day, i) => `<label><input type="checkbox" data-weekday="${day}" data-block="${block}" data-key="${i ? `day-${day}` : 'first'}-${block}" aria-label="${s.weekdays[day]}"${days.includes(day) ? ' checked' : ''}><span>${WEEK[state.lang].split(' ')[day]}</span></label>`).join('')}</div>`
     : country ? `<label class="select"><select data-country="${block}" data-key="first-${block}" aria-label="${s.country}">${options(countries[state.lang], country)}</select>${icon(ICONS.down)}</label>
       ${loaded[country] === null ? `<p class="error" role="alert">${s.failed} <button type="button" class="textual" data-again="${country}">${s.again}</button></p>`
       : block === state.blocks.findIndex((other) => other.country) ? `<p class="hint">${s.check} <a href="https://github.com/vacanza/holidays">vacanza/holidays</a></p>` : ''}`
@@ -169,7 +212,8 @@ function controls() {
   <p class="why">${lines(s.why)}</p>
   <section class="block" aria-label="${s.format}"><h2>${s.format}</h2>
     <div class="segments" role="radiogroup" aria-label="${s.format}">${FORMATS.map((format) => `<label><input type="radio" name="format" value="${format}" data-key="${format}"${state.format === format ? ' checked' : ''}><span>${s[format]}</span></label>`).join('')}</div>
-    <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label></section>
+    <label class="row"><span>${s.quarters}</span><input type="checkbox" role="switch" class="switch" data-quarters data-key="quarters"${state.quarters ? ' checked' : ''}></label>
+    <label class="row" id="first"${state.format === 'vertical' ? '' : ' hidden'}><span>${s.first}</span><span class="select"><select data-first data-key="week">${options(FIRSTS.map((day) => [day, s.weekdays[day][0].toUpperCase() + s.weekdays[day].slice(1)]), state.first)}</select>${icon(ICONS.down)}</span></label></section>
   ${state.blocks.map(blockOf).join('')}
   <div class="add"><button type="button" class="soft" data-menu data-key="add" aria-expanded="false" aria-controls="menu">${icon(ICONS.add)}${s.add}</button>
     <div id="menu" hidden>${['week', 'holidays', 'date', 'every'].map((kind) => `<button type="button" data-add="${kind}">${s[kind]}</button>`).join('')}</div></div>`;
@@ -190,7 +234,7 @@ function render(focus) {
   document.documentElement.lang = state.lang;
   const key = focus ?? document.activeElement?.dataset?.key;
   const scroll = $('controls').scrollTop;
-  $('top').innerHTML = `<a href="/">${s.home}</a><div>${LANGUAGES.map((lang) => `<button type="button" data-lang="${lang}" data-key="lang-${lang}" aria-pressed="${lang === state.lang}" lang="${lang}" aria-label="${TEXT[lang].name}">${lang.toUpperCase()}</button>`).join('')}</div>`;
+  $('top').innerHTML = `<a href="/">${s.home}</a><label class="lang">${s.short}${icon(ICONS.down)}<select data-lang data-key="lang" aria-label="${s.language}">${LANGUAGES.map((lang) => `<option value="${lang}" lang="${lang}"${lang === state.lang ? ' selected' : ''}>${TEXT[lang].name}</option>`).join('')}</select></label>`;
   $('controls').innerHTML = controls();
   $('bar').innerHTML = `<button type="button" id="download" data-key="download">${s.download}</button>`;
   $('controls').scrollTop = scroll;
@@ -247,7 +291,8 @@ function menu(open) {
 
 $('controls').addEventListener('change', ({ target }) => {
   const { name, value, checked, dataset } = target;
-  if (name === 'format') { view = whole; change({ format: value }); }
+  if (name === 'format') { view = whole; change({ format: value }); $('first').hidden = value !== 'vertical'; } // in the other format nothing on the sheet depends on it
+  else if ('first' in dataset) { change({ first: Number(value) }); render(); }
   else if ('quarters' in dataset) change({ quarters: checked });
   else if (dataset.weekday) {
     const day = Number(dataset.weekday);
@@ -308,7 +353,12 @@ $('controls').addEventListener('keydown', (event) => {
 $('controls').addEventListener('focusout', ({ target, relatedTarget }) => { if (target.closest('.add') && relatedTarget && !relatedTarget.closest('.add')) menu(false); });
 for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => document.documentElement.classList.toggle('pointer', type === 'pointerdown'), true);
 addEventListener('pointerdown', ({ target }) => { if (!target.closest('.add')) menu(false); });
-$('top').addEventListener('click', ({ target }) => { if (target.dataset.lang) { change({ lang: target.dataset.lang }); render(); } });
+// The language that was chosen here is the reader's for the whole site, until the tab is closed.
+$('top').addEventListener('change', ({ target }) => {
+  try { sessionStorage.lang = target.value; } catch {}
+  change({ lang: target.value });
+  render();
+});
 
 // How the sheet is looked at: `zoom` times closer, with its point x, y in the corner. Neither the file nor the link knows of it.
 const CLOSEST = 8;
@@ -404,7 +454,7 @@ function stand(item, say = true) {
   encircle(item);
   if (!say) return;
   const date = new Date(current * 864e5); // in our own words: Chrome knows no Belarusian dates
-  $('said').textContent = [`${date.getUTCDate()} ${t().months.split(' ')[date.getUTCMonth()]}`, t().weekdays[weekday(current)], t().styles[item.style]].join(', ');
+  $('said').textContent = [t().on(date.getUTCDate(), t().months.split(' ')[date.getUTCMonth()]), t().weekdays[weekday(current)], t().styles[item.style]].join(', ');
 }
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 function beside(item, [right, down]) {

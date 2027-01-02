@@ -38,18 +38,37 @@ const country = new Map(zoneinfo('zone.tab').filter((line) => /^[A-Z]{2}\t/.test
 for (const [, target, old] of zoneinfo('tzdata.zi').map((line) => /^L (\S+) (\S+\/\S+)$/.exec(line)).filter(Boolean)) if (!country.has(old) && country.has(target)) country.set(old, country.get(target));
 const zones = codes.map((code) => [code, [...country].filter(([, of]) => of === code).map(([zone]) => zone)]).filter(([, its]) => its.length);
 
+// The long names of these say who governs the place, and are looked for under the wrong letter.
+const SHORT = ['HK', 'MO', 'MM', 'PS'];
+// Belarus as the United Nations write it, not "White Russia"; the rest as people of the language say and write it.
+const OWN = { es: { BY: 'Belarús', CI: 'Costa de Marfil' }, fr: { BY: 'Bélarus', VC: 'Saint-Vincent-et-les-Grenadines' }, pl: { CI: 'Wybrzeże Kości Słoniowej' } };
+// Ukrainian writes the islands of a territory with a small letter, and with a capital only in the name of a state.
+const TERRITORIES = ['AX', 'BM', 'KY', 'CC', 'FO', 'FK', 'MP', 'VI'];
+const write = (name, lang, code) => {
+  const plain = name.replaceAll('ʼ', '’').replace(/ - (.+)$/, ' ($1)'); // Congo - Kinshasa
+  return lang === 'uk' && TERRITORIES.includes(code) ? plain.replace('Острови', 'острови') : plain;
+};
 // Sorted here, because not every browser knows the Belarusian alphabet or the Belarusian names.
 const list = (lang) => {
-  const names = new Intl.DisplayNames(lang, { type: 'region' });
-  return codes.map((code) => [code, names.of(code).replaceAll('ʼ', '’')]).sort((a, b) => a[1].localeCompare(b[1], lang));
+  const [names, short] = ['long', 'short'].map((style) => new Intl.DisplayNames(lang, { type: 'region', style }));
+  return codes.map((code) => [code, write(OWN[lang]?.[code] ?? (SHORT.includes(code) ? short : names).of(code), lang, code)]).sort((a, b) => a[1].localeCompare(b[1], lang));
 };
 const text = (lang) => list(lang).map(([code, name]) => `    [${JSON.stringify(code)}, ${JSON.stringify(name)}],`).join('\n');
+// Where a week starts on Sunday or Saturday (Unicode CLDR, as this Node has it); everywhere else on Monday. The Maldives start on Friday, Sunday is offered there.
+const firstDay = (code) => {
+  const locale = new Intl.Locale(`en-${code}`);
+  const { firstDay: day } = locale.getWeekInfo?.() ?? locale.weekInfo; // the old name, up to Node 23
+  return day === 5 ? 7 : day;
+};
+const starting = (day) => codes.filter((code) => firstDay(code) === day).join(' ');
+if (codes.some((code) => ![1, 6, 7].includes(firstDay(code)))) throw new Error('A week starts on a day that the page does not offer');
 writeFileSync(join(folder, 'countries.js'), `// Made by make-holidays.mjs. Do not edit.
 export const firstYear = ${FIRST};
 export const lastYear = ${LAST};
 export const countries = {
 ${LANGUAGES.map((lang) => `  ${lang}: [\n${text(lang)}\n  ],`).join('\n')}
 };
+export const weekStarts = { sat: '${starting(6)}', sun: '${starting(7)}' };
 export const zones = {
 ${zones.map(([code, its]) => `  ${code}: '${its.join(' ')}',`).join('\n')}
 };

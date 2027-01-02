@@ -23,22 +23,23 @@ button, select, input { font: inherit; color: inherit; margin: 0; }
 button { padding: 0; border: 0; background: none; cursor: pointer; }
 label, select { cursor: pointer; }
 .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-:focus-visible, .segments :focus-visible + span, .week :focus-visible + span, .look :focus-visible + span, .year:focus-within:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: 1px; }
+:focus-visible, .segments :focus-visible + span, .week :focus-visible + span, .look :focus-visible + span, :is(.year, .lang):has(:focus-visible) { outline: 2px solid var(--link); outline-offset: 1px; }
 #sheet:focus { outline: none; }
 #stage:has(#sheet:focus-visible) { box-shadow: inset 0 0 0 2px var(--link); }
 #said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .pointer #stage { box-shadow: none !important; }
 input[type=date]:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
 /* A control made anew after a press gets its focus back, but the ring is only for the keyboard: page.js sets .pointer on a press. */
-.pointer :is(button, span, select, .year) { outline: none !important; }
+.pointer :is(button, span, select, .year, .lang) { outline: none !important; }
 
 #top { position: relative; grid-area: 1 / 2; display: flex; justify-content: space-between; align-items: center; padding: 12px var(--side) 4px; color: var(--quiet); }
 #top::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 100%; height: 12px; background: linear-gradient(var(--back), transparent); pointer-events: none; }
 #top a { display: inline-flex; align-items: center; min-height: var(--high); color: inherit; text-decoration: none; }
-#top div { display: flex; margin-right: -8px; }
-#top button { min-width: var(--high); min-height: var(--high); border-radius: var(--round); font-variation-settings: "GRAD" -150; }
-#top :is(a, button):hover, #top [aria-pressed=true] { color: var(--text); }
-#top [aria-pressed=true] { font-variation-settings: "GRAD" 150; }
+#top a:hover { color: var(--text); }
+.lang { position: relative; display: inline-flex; align-items: center; min-height: var(--high); border-radius: 4px; color: var(--text); }
+.lang .icon { margin: 0 -3px 0 1px; color: var(--quiet); }
+.lang:hover .icon { color: var(--text); }
+.lang select { position: absolute; inset: 0 -12px; width: calc(100% + 24px); opacity: 0; font-size: 16px; }
 
 #stage { grid-area: 1 / 1 / -1 / 2; min-height: 0; padding: clamp(20px, 5vmin, 64px); background: var(--desk); display: grid; place-items: center; overflow: hidden; touch-action: pan-y; }
 #stage.near { z-index: 1; cursor: grab; touch-action: none; box-shadow: 0 0 0 1px #0001, 0 2px 8px #0001; }
@@ -110,6 +111,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 .select select:hover, input[type=date]:hover, input[type=number]:hover, .soft:hover { background: var(--softer); }
 input[type=date] { width: 100%; }
 .row input[type=date], .nth { width: 152px; }
+.row .select { flex: none; }
 .nth { display: flex; align-items: center; gap: 4px; }
 input[type=number] { width: 64px; appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button { display: none; }
@@ -119,7 +121,7 @@ input[type=number]::-webkit-inner-spin-button { display: none; }
   .row input[type=date], .nth { width: 168px; }
   h1 { font-size: 26px; line-height: 32px; }
   .why { line-height: 24px; }
-  .icon, .year .icon { width: 20px; height: 20px; }
+  .icon { width: 20px; height: 20px; }
   .select .icon { top: calc(50% - 10px); }
   .switch { width: 44px; height: 26px; border-radius: 13px; }
   .switch::before { top: 3px; left: 3px; width: 20px; height: 20px; }

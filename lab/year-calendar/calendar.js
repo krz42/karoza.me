@@ -25,13 +25,16 @@ export const FORMATS = ['horizontal', 'vertical']; // the first is the default
 // The calendar is blocks of "these days look so", in any number and order, and every one can go: days of the week { days },
 // the holidays of a country { country }, one day { from, every: 0 }, or every Nth day { from, every }.
 // A day that is in no block has the first style, as the year and the months do.
-export const defaults = (year, lang, country) => ({
-  format: FORMATS[0], lang, year, quarters: true, styles: STYLES, blocks: [{ days: [0, 1, 2, 3, 4], style: 0 }, { days: [5, 6], style: 1 }, ...(country ? [{ country, style: 1 }] : [])],
+export const defaults = (year, lang, country, first = 0) => ({
+  format: FORMATS[0], lang, year, first, quarters: true, styles: STYLES, blocks: [{ days: [0, 1, 2, 3, 4], style: 0 }, { days: [5, 6], style: 1 }, ...(country ? [{ country, style: 1 }] : [])],
 });
 // Whose holidays to show first: the country where the clock is set, else the one in the language (en-GB), else none.
 export const homeCountry = (zone, languages, zones, codes) => [
   Object.keys(zones).find((code) => zones[code].split(' ').includes(zone)), ...languages.map((tag) => /-([A-Z]{2})$/.exec(tag)?.[1]),
 ].find((code) => codes.includes(code));
+// A week starts on Monday, Sunday or Saturday; 0 is Monday. This is the order of its days.
+export const FIRSTS = [0, 6, 5];
+export const weekFrom = (first) => [0, 1, 2, 3, 4, 5, 6].map((day) => (day + first) % 7);
 // A day of the week is in one block at most: taken into one, it leaves the other.
 export const setWeekday = (state, at, day, on) => ({
   ...state,
@@ -81,6 +84,7 @@ export function toQuery(state) {
   const parts = [`year=${state.year}`];
   if (state.format !== FORMATS[0]) parts.push(`format=${state.format}`);
   if (!state.quarters) parts.push('quarters=off');
+  if (state.first) parts.push(`week=${DAYS[state.first]}`);
   parts.push(`lang=${state.lang}`);
   state.blocks.forEach((item, i) => {
     if (i && state.blocks[i - 1].style === item.style) parts.push(`${parts.pop()},${block(item)}`);
@@ -103,6 +107,10 @@ export function fromQuery(text, base, known) {
   const year = Number(get('year'));
   if (Number.isInteger(year) && year >= known.firstYear && year <= known.lastYear) state.year = year;
   if (get('quarters') === 'off') state.quarters = false;
+  // An address of a whole calendar has its year; if it says nothing of the week, that starts on Monday for everyone.
+  const first = DAYS.indexOf(get('week'));
+  if (FIRSTS.includes(first)) state.first = first;
+  else if (query.has('year')) state.first = 0;
   const number = (name, [low, high], otherwise) => (/^-?\d{1,3}$/.test(get(name)) ? Math.min(high, Math.max(low, Number(get(name)))) : otherwise);
   const styles = base.styles.map(({ grade, black }, i) => ({ grade: number(`${LOOKS[i]}-grade`, GRADE, grade), black: number(`${LOOKS[i]}-black`, BLACK, black) }));
   if (!styles.every((style, i) => same(style, base.styles[i]))) state.styles = styles;
@@ -134,14 +142,20 @@ export function styleOf(state, holidays, number) {
 
 const MONTHS = {
   be: 'Сту Лют Сак Кра Тра Чэр Ліп Жні Вер Кас Ліс Сне',
-  pl: 'Sty Lut Mar Kwi Maj Cze Lip Sie Wrz Paź Lis Gru',
+  de: 'Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez',
   en: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec',
+  es: 'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic',
+  fr: 'Janv Févr Mars Avr Mai Juin Juil Août Sept Oct Nov Déc',
+  pl: 'Sty Lut Mar Kwi Maj Cze Lip Sie Wrz Paź Lis Gru',
   uk: 'Січ Лют Бер Кві Тра Чер Лип Сер Вер Жов Лис Гру',
 };
 export const WEEK = {
   be: 'Пн Аў Ср Чц Пт Сб Нд',
-  pl: 'Pn Wt Śr Cz Pt So Nd',
+  de: 'Mo Di Mi Do Fr Sa So',
   en: 'Mo Tu We Th Fr Sa Su',
+  es: 'Lu Ma Mi Ju Vi Sa Do',
+  fr: 'Lu Ma Me Je Ve Sa Di',
+  pl: 'Pn Wt Śr Cz Pt So Nd',
   uk: 'Пн Вт Ср Чт Пт Сб Нд',
 };
 export const LANGUAGES = Object.keys(WEEK);
@@ -196,7 +210,7 @@ export function layout(state, holidays) {
     cell = { width: 2 * digit + gap, height: step };
   } else {
     const [side, top, under] = [22, 42, 9];
-    const first = months.map((_, month) => weekday(dayNumber(year, month, 1)));
+    const first = months.map((_, month) => (weekday(dayNumber(year, month, 1)) - state.first + 7) % 7);
     const rows = Math.max(...first.map((skip, month) => skip + monthLength(year, month)));
     const step = (height - 2 * top - 2 * cap - under) / (rows - 1);
     const column = (width - 2 * side - 4 * digit - 4 * quarter) / 12;
@@ -204,7 +218,10 @@ export function layout(state, holidays) {
     const foot = (row) => top + 2 * cap + under + row * step;
     const end = { end: true };
     put(year, side + 4 * digit, top + cap, 0, end);
-    for (let row = 0; row < rows; row += 1) put(WEEK[lang].split(' ')[row % 7], side + 4 * digit, foot(row), state.blocks.find(({ days }) => days?.includes(row % 7))?.style ?? 0, end);
+    for (let row = 0; row < rows; row += 1) {
+      const day = weekFrom(state.first)[row % 7];
+      put(WEEK[lang].split(' ')[day], side + 4 * digit, foot(row), state.blocks.find(({ days }) => days?.includes(day))?.style ?? 0, end);
+    }
     months.forEach((name, month) => {
       put(name, right(month), top + cap, 0, end);
       days(month, (day) => [right(month), foot(first[month] + day - 1)]);
