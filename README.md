@@ -22,7 +22,7 @@ On a phone `t.me/s/…` on the front page and in short links becomes `t.me/…`,
 ## Lab
 
 - `lab/experiments.json`: what [karoza.me/lab](https://karoza.me/lab) lists, newest first. An experiment is `lab/<address>.html`, its files are in `lab/<address>/`, with the picture for the list and for previews in `cover.webp`. `make-blog.mjs` makes `lab.html` from it
-- `lab/year-calendar.html`: [a year on one A2 sheet](https://karoza.me/lab/year-calendar), made in the browser and downloaded as a PDF for a print shop. In its folder `calendar.js` is the calendar itself (the address, the days, the places on the sheet, the PDF), `page.js` and `page.css` the page around it, `glyphs.js` the outlines of the letters on the sheet, `type-*.woff2` Roboto Flex for the page with one axis, Grad; both are cut with fontTools from `@fontsource-variable/roboto-flex` 6.0.2 and hold only the letters in use
+- `lab/year-calendar.html`: [a year on one A2 sheet](https://karoza.me/lab/year-calendar), made in the browser and downloaded as a PDF for a print shop. In its folder `calendar.js` is the calendar itself (the address, the days, the places on the sheet, the PDF), `page.js` and `page.css` the page around it, `README.md` how to write the address of a calendar, for programs, `download.html` the address that downloads at once, `glyphs.js` the outlines of the letters on the sheet, `type-*.woff2` Roboto Flex for the page with one axis, Grad; both are cut with fontTools from `@fontsource-variable/roboto-flex` 6.0.2 and hold only the letters in use
 - `make-holidays.mjs`: makes `holidays/` and `countries.js` there for 2027–2035 from the Python package [holidays](https://github.com/vacanza/holidays) (MIT); how to run it is at its top
 
 ## Blog

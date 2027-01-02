@@ -407,8 +407,7 @@ $('sheet').addEventListener('keydown', (event) => {
   event.preventDefault();
 });
 
-$('bar').addEventListener('click', async ({ target }) => {
-  if (!target.closest('#download')) return;
+async function download() {
   // The file never goes out with the holidays of another country, or without the ones that were asked for.
   do await Promise.all(abroad().map(load)); while (abroad().some((code) => !(code in loaded)));
   draw();
@@ -421,9 +420,15 @@ $('bar').addEventListener('click', async ({ target }) => {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   toast(t().downloading);
-});
+}
+$('bar').addEventListener('click', ({ target }) => { if (target.closest('#download')) download(); });
 
 await name(state.lang);
 render();
 draw();
 Promise.all(abroad().map(load)).then(() => { draw(); if (abroad().some((code) => !loaded[code])) render(); });
+// From /download: the file at once, and the address without the mark, so that a reload does not bring it again.
+if (location.hash === '#download') {
+  history.replaceState(null, '', location.pathname + location.search);
+  download();
+}
